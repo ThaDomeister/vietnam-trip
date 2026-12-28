@@ -167,11 +167,13 @@ const kindName = k => (KINDS.find(x => x[0] === k) || [0, 'Train'])[1].split(' '
 const isBig = l => l.k === 'flight' || !!l.big;
 
 /* ---------- header ---------- */
-const TRAIN = '<svg viewBox="0 0 96 26"><g class="spd"><path d="M0 8h6M2 13h5" stroke="#fff" stroke-width="2" stroke-linecap="round" opacity=".8"/></g>' +
-  '<path d="M8 6q0-4 4-4h44c13 0 24 6 32 14q2 4-3 4H12q-4 0-4-4z" fill="#fff"/><path d="M8 15h80.4q2.4 2.7 1.4 3.9-.8 1.1-3.8 1.1H12q-4 0-4-4z" fill="#1f4fa8"/>' +
-  '<path d="M8 13.2h78.4l1.6 1.8H8z" fill="#ffcd00"/><path d="M68 5.5c7 .7 13 3.6 17.5 8H71z" fill="#1b2a4a"/>' +
-  '<g fill="#1b2a4a"><rect x="14" y="6" width="5" height="4" rx="1"/><rect x="22" y="6" width="5" height="4" rx="1"/><rect x="30" y="6" width="5" height="4" rx="1"/><rect x="38" y="6" width="5" height="4" rx="1"/><rect x="46" y="6" width="5" height="4" rx="1"/><rect x="54" y="6" width="5" height="4" rx="1"/></g>' +
-  '<g fill="#2a2f3a"><rect x="15" y="20" width="20" height="2.4" rx="1"/><rect x="60" y="20" width="20" height="2.4" rx="1"/><circle cx="19" cy="23.6" r="2.4"/><circle cx="31" cy="23.6" r="2.4"/><circle cx="64" cy="23.6" r="2.4"/><circle cx="76" cy="23.6" r="2.4"/></g></svg>';
+const TRAIN = '<svg viewBox="0 0 96 26"><g class="spd"><path d="M30 10h10M34 15h9M28 20h8" stroke="#fff" stroke-width="2" stroke-linecap="round" opacity=".8"/></g>' +
+  '<path d="M50 21c0-7 4-10 10-10h7l1 10z" fill="#fff"/><rect x="56" y="17" width="27" height="4" rx="2" fill="#fff"/><path d="M78 20l4-14h4l-2 14z" fill="#fff"/>' +
+  '<path d="M84 18l2.5 4" stroke="#2a2f3a" stroke-width="2" stroke-linecap="round"/><circle cx="87" cy="8.5" r="1.4" fill="#ffcd00"/><rect x="54" y="9" width="14" height="3" rx="1.5" fill="#1b2a4a"/>' +
+  '<path d="M64 11l8 1 3 6" fill="none" stroke="#1b2a4a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path d="M59 11.5l4-12.5h6l-1 12.5z" fill="#12a150"/>' +
+  '<path d="M67.5 1l12.5 4.5" stroke="#12a150" stroke-width="3" stroke-linecap="round"/><path d="M79 4.5h8" stroke="#2a2f3a" stroke-width="2" stroke-linecap="round"/>' +
+  '<circle cx="68" cy="-5" r="4.5" fill="#12a150"/><path d="M69.5 -6.5h3.5a2.5 2.5 0 0 1-1 3.5h-2.5z" fill="#1b2a4a"/>' +
+  '<g fill="#2a2f3a"><circle cx="58" cy="22" r="4"/><circle cx="86" cy="22" r="4"/></g><g fill="#9aa3b5"><circle cx="58" cy="22" r="1.5"/><circle cx="86" cy="22" r="1.5"/></g></svg>';
 const DECO = '<svg class="deco" viewBox="0 0 200 110" aria-hidden="true"><path d="M150 4l5 15.4h16.2l-13.1 9.5 5 15.4-13.1-9.5-13.1 9.5 5-15.4-13.1-9.5H145z" fill="#ffcd00"/>' +
   '<path d="M0 110 C20 60 30 58 40 110Z M30 110 C48 40 64 40 80 110Z M70 110 C84 70 96 66 108 110Z M100 110 C122 52 140 50 160 110Z M150 110 C166 76 180 74 200 110Z" fill="rgba(0,0,0,.16)"/></svg>';
 function header() {
