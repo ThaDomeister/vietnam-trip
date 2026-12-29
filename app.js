@@ -33,6 +33,7 @@ function calc() {
   first = S.days[0] ? S.days[0].date : today; last = S.days.length ? S.days[S.days.length - 1].date : today;
   inTrip = !!S.days.length && today >= first && today <= last;
   document.title = S.title;
+  const at = document.querySelector('meta[name=apple-mobile-web-app-title]'); if (at) at.content = S.title; // the name offered for the home screen icon
   foldNotes();
 }
 const errMsg = e => ({bad_code:"That passcode didn't work.", too_many_tries:'Too many wrong tries. Wait 15 minutes and try again.', no_passcode_set:"The passcode hasn't been set up yet."}[e] || "Couldn't reach the trip. Check your connection and try again.");
@@ -86,14 +87,14 @@ setInterval(poll, 15000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) poll(); });
 
 /* ---------- files ---------- */
-const fileCache = new Map();
+const fileCache = new Map(), blobs = new Map();
 function fileUrl(id) {
   if (!fileCache.has(id)) {
     const p = rpc('get_file', {p_code:code, p_id:id}).then(r => {
       if (!r.ok) throw new Error(r.error);
       const bin = atob(r.b64), u8 = new Uint8Array(bin.length);
       for (let k = 0; k < bin.length; k++) u8[k] = bin.charCodeAt(k);
-      return URL.createObjectURL(new Blob([u8], {type:r.ct}));
+      const b = new Blob([u8], {type:r.ct}), u = URL.createObjectURL(b); blobs.set(u, b); return u;
     });
     p.catch(() => fileCache.delete(id));
     fileCache.set(id, p);
@@ -950,6 +951,12 @@ ROOT.addEventListener('click', e => {
     if (p) { S.photos = S.photos.filter(x => x !== p); dropFile(p.id); }
     gal = null; showGal(); render(); save(); return;
   }
+  /* in the home screen app a PDF would replace the app with no way back, so it opens in the phone's own share screen */
+  const pdf = e.target.closest('a[data-fhref]');
+  if (pdf && installed() && blobs.has(pdf.href) && navigator.canShare) {
+    const b = blobs.get(pdf.href), f = new File([b], /\.pdf$/i.test(pdf.download) ? pdf.download : (pdf.download || 'File') + '.pdf', {type:b.type});
+    if (navigator.canShare({files:[f]})) { e.preventDefault(); navigator.share({files:[f]}).catch(() => {}); return; }
+  }
   if (e.target.closest('a')) return;
   if (e.target.closest('[data-addph]')) { document.getElementById('upph').click(); return; }
   const dcb = e.target.closest('[data-doc]');
@@ -1053,6 +1060,47 @@ addEventListener('hashchange', () => { if (!S) return; resume = null; sheet = nu
 addEventListener('resize', () => { if (!S) return; const c = carEl(); if (c) c.scrollLeft = cur * c.clientWidth; if (tab() === 'home') placeTrain(); });
 ROOT.addEventListener('scroll', () => { if (S) savePos(); }, {capture:true, passive:true});
 addEventListener('pagehide', () => { if (S) try { sessionStorage.setItem(POSK, JSON.stringify(posNow())); } catch (e) {} });
+
+/* ---------- fitting the phone ---------- */
+const installed = () => navigator.standalone === true || matchMedia('(display-mode:standalone)').matches;
+/* On an iPhone, a home screen app is drawn behind the clock, yet the height the phone reports leaves the clock's strip out,
+   so everything pinned to the bottom ends up that much too high. Only when that is what the numbers show, use the whole screen. */
+const edge = side => { const p = document.createElement('i'); p.style.cssText = 'position:fixed;visibility:hidden;height:0;width:0;padding-top:var(--' + side + ')'; document.body.append(p); const n = parseFloat(getComputedStyle(p).paddingTop) || 0; p.remove(); return n; };
+let fitW = 0;
+function fitScreen() {
+  const h = document.documentElement, turned = fitW !== innerWidth; fitW = innerWidth;
+  const full = (innerWidth > innerHeight ? Math.min : Math.max)(screen.width, screen.height), top = edge('sat'), gap = full - innerHeight;
+  if (navigator.standalone === true && top > 0 && gap >= 0 && gap <= top + edge('sab') + 2) h.style.setProperty('--app', full + 'px');
+  else if (turned) h.style.removeProperty('--app');
+}
+addEventListener('resize', fitScreen); addEventListener('pageshow', fitScreen); document.addEventListener('visibilitychange', fitScreen);
+fitScreen(); [100, 500, 1500].forEach(ms => setTimeout(fitScreen, ms));
+/* the keyboard covers the page instead of resizing it, so forms are fitted to the part that is still in view */
+const vv = window.visualViewport;
+function fitKeyboard() {
+  const h = document.documentElement, typing = /^(INPUT|TEXTAREA)$/.test((document.activeElement || {}).tagName || '');
+  const open = typing && vv.scale < 1.05 && h.clientHeight - vv.height > 120;
+  h.classList.toggle('kb', open);
+  if (!open) { h.style.removeProperty('--vh'); h.style.removeProperty('--vt'); if (scrollY) scrollTo(0, 0); return; }
+  h.style.setProperty('--vh', Math.round(vv.height) + 'px'); h.style.setProperty('--vt', Math.round(vv.offsetTop) + 'px');
+  const el = document.activeElement, box = el.closest('.sbody'); if (!box) return;
+  const a = el.getBoundingClientRect(), b = box.getBoundingClientRect();
+  if (a.bottom > b.bottom - 12) box.scrollTop += Math.min(a.bottom - b.bottom + 12, a.top - b.top - 32); else if (a.top < b.top + 28) box.scrollTop -= b.top + 28 - a.top;
+}
+if (vv) { vv.addEventListener('resize', fitKeyboard); vv.addEventListener('scroll', fitKeyboard); document.addEventListener('focusout', () => setTimeout(fitKeyboard, 60)); document.addEventListener('focusin', () => setTimeout(fitKeyboard, 350)); }
+/* a home screen copy can stay open for days: when it comes back into view it checks for a newer version of the app and loads it once */
+const MINE = +((/\?v=(\d+)/.exec((document.currentScript || {}).src || '') || [])[1] || 0);
+let checked = Date.now();
+async function freshen() {
+  if (!MINE || document.hidden || Date.now() - checked < 60000) return;
+  checked = Date.now();
+  try {
+    const t = await (await fetch(location.pathname + location.search, {cache:'reload'})).text(), v = +((/app\.js\?v=(\d+)/.exec(t) || [])[1] || 0);
+    if (v <= MINE || sessionStorage.getItem('trip-up') === String(v) || sheet || saving || pendDel || viewDoc || gal != null || drag || cm) return;
+    sessionStorage.setItem('trip-up', String(v)); location.reload();
+  } catch (e) {}
+}
+document.addEventListener('visibilitychange', freshen);
 
 /* ---------- start ---------- */
 render();

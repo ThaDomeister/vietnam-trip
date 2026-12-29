@@ -1,9 +1,14 @@
 <!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-visual">
 <title>Trip</title>
 <meta name="robots" content="noindex,nofollow">
-<meta name="theme-color" content="#c8201a">
+<meta name="theme-color" content="#c8201a" media="(prefers-color-scheme:light)">
+<meta name="theme-color" content="#6e1410" media="(prefers-color-scheme:dark)">
+<meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Trip">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23c8201a'/%3E%3Cpath d='M32 12l5.6 17.3H56L41.2 40l5.6 17.3L32 46.6 17.2 57.3 22.8 40 8 29.3h18.4z' fill='%23ffcd00'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -12,18 +17,28 @@
    a gold star for every planned day. One straight line runs through every screen.
    Type: 12 labels, 13 dates, 14 details, 15 text, 20 card titles, 26 page titles. */
 :root{color-scheme:light dark;--bg:light-dark(#ffffff,#111214);--ink:light-dark(#17181c,#f2f0ec);--mute:light-dark(#5b5d64,#a7a7ae);--line:light-dark(#e7e3de,#2f3036);--card:light-dark(#f6f4f1,#1b1c20);--shu:light-dark(#c8201a,#ef5a4c);--band:light-dark(#c8201a,#6e1410);--ai:light-dark(#1f4fa8,#8fb0f2);--aibg:light-dark(#e9effa,#1a2236);--gold:#ffcd00;--off:light-dark(#dcd7d0,#3a3b42);--spring:cubic-bezier(.3,1.5,.5,1);--out:cubic-bezier(.2,.8,.2,1)}
+/* --sat, --sar, --sab, --sal: the notch and home bar. --app: the height in view, which follows a browser's own bars.
+   --vh and --vt: the part above the keyboard while it is open, set by app.js.
+   An iPhone home screen app is told its height without the clock's strip, so app.js sets --app to the whole screen there. */
+:root{--sat:env(safe-area-inset-top,0px);--sar:env(safe-area-inset-right,0px);--sab:env(safe-area-inset-bottom,0px);--sal:env(safe-area-inset-left,0px);--app:100%;--air:clamp(12px,calc(24px - var(--sat)),24px)}
+@supports(height:100dvh){:root{--app:100dvh}}
+@media(display-mode:standalone),(display-mode:fullscreen){:root{--app:100vh}}
 *{box-sizing:border-box;min-width:0}
-html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none}
-#root{height:100%;display:flex;flex-direction:column;max-width:440px;margin:0 auto;background:var(--bg)}
-#root>main{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior:none;-webkit-overflow-scrolling:touch;padding-bottom:128px}
+html{background:var(--bg)}
+html:has(#root.v-gate){background:var(--band)}
+html,body{margin:0;height:var(--app);overflow:hidden;overscroll-behavior:none;-webkit-text-size-adjust:100%;text-size-adjust:100%}
+/* in the home screen app the phone's clock sits on this red strip */
+#root::before{content:"";flex:none;height:var(--sat);background:var(--band)}
+#root{height:var(--app);display:flex;flex-direction:column;max-width:440px;margin:0 auto;background:var(--bg)}
+#root>main{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior:none;-webkit-overflow-scrolling:touch;padding-bottom:32px}
 body{background:var(--bg);color:var(--ink);font:15px/1.5 "Be Vietnam Pro",system-ui,-apple-system,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
 a{color:inherit}
 button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;-webkit-tap-highlight-color:transparent}
-.wrap{max-width:none;margin:0 auto;padding-left:max(20px,env(safe-area-inset-left,0px));padding-right:max(20px,env(safe-area-inset-right,0px))}
-#root:not(.v-home):not(.v-gate) main{padding-top:env(safe-area-inset-top,0px)}
+.wrap{max-width:none;margin:0 auto;padding-left:20px;padding-right:20px}
 
 /* gate */
 #root.v-gate>main{padding-bottom:0}
+#root.v-gate{height:var(--vh,var(--app));margin-top:var(--vt,0px);background:var(--band)}
 .gate{min-height:100%;display:grid;place-items:center;padding:24px;background:var(--band);color:#fff}
 .gate form{width:100%;max-width:300px;display:grid;gap:10px}
 .gate h1{margin:0;font-size:26px;font-weight:800;line-height:1.05;letter-spacing:-.02em}
@@ -34,8 +49,8 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;-webki
 .gate svg{width:36px;height:36px}
 
 /* header band: the pencil sits right beside the trip name */
-.top{background:var(--band);color:#fff;padding-top:max(24px,calc(env(safe-area-inset-top,0px) + 14px));position:relative;overflow:hidden}
-.deco{position:absolute;right:20px;top:max(24px,calc(env(safe-area-inset-top,0px) + 14px));width:28px;height:28px;pointer-events:none}
+.top{background:var(--band);color:#fff;padding-top:var(--air);position:relative;overflow:hidden}
+.deco{position:absolute;right:20px;top:var(--air);width:28px;height:28px;pointer-events:none}
 .ttl{position:relative;padding-right:40px;line-height:1.2;font-size:26px;text-wrap:balance}
 .top h1{font-weight:800;font-size:26px;line-height:1.2;letter-spacing:-.015em;margin:0;display:inline;overflow-wrap:anywhere}
 .tpen{width:32px;height:32px;margin:-4px 0 -2px 8px;padding:0;vertical-align:middle;border-radius:50%;display:inline-grid;place-items:center;background:rgba(255,255,255,.2);color:#fff;position:relative}
@@ -60,7 +75,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;-webki
 
 /* shared pieces */
 h2.pg{font-size:26px;font-weight:800;line-height:1.2;letter-spacing:-.015em;margin:0}
-.phd{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:24px 0 16px}
+.phd{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:var(--air) 0 16px}
 .padd{flex:none;display:grid;place-items:center;width:38px;height:38px;border-radius:50%;padding:0;background:light-dark(#c8201a,#c93a2e);color:#fff;position:relative}
 .padd svg{width:18px;height:18px}
 .stamp{flex:none;display:inline-block;font-size:12px;line-height:1.3;font-weight:800;padding:2px 7px;border:2px solid var(--ai);color:var(--ai);border-radius:5px;transform:rotate(-7deg);border-width:1.5px}
@@ -105,7 +120,7 @@ h2.pg{font-size:26px;font-weight:800;line-height:1.2;letter-spacing:-.015em;marg
 .chip.cur .wd{color:var(--ink);font-weight:700}
 .car{flex:1;min-height:0;display:flex;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;overscroll-behavior:none;scrollbar-width:none}
 .car::-webkit-scrollbar{display:none}
-.slide{flex:0 0 100%;width:100%;scroll-snap-align:start;scroll-snap-stop:always;overflow-y:auto;overscroll-behavior:none;padding:14px 0 calc(116px + env(safe-area-inset-bottom,0px))}
+.slide{flex:0 0 100%;width:100%;scroll-snap-align:start;scroll-snap-stop:always;overflow-y:auto;overscroll-behavior:none;padding:14px 0 28px}
 .kick{display:flex;align-items:center;gap:8px;min-height:36px;font-size:13px;font-weight:700;color:var(--shu)}
 .kick span{flex:1}
 h2.city{font-size:26px;font-weight:800;line-height:1.2;letter-spacing:-.015em;margin:2px 0 0;text-wrap:balance}
@@ -259,7 +274,7 @@ body.dragging{-webkit-user-select:none;user-select:none}
 .swt{background:var(--ai);color:var(--bg) !important}
 
 /* viewer */
-.viewer{position:fixed;inset:0;z-index:40;background:#0b0b0d;display:flex;flex-direction:column;color:#fff;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);max-width:440px;margin:0 auto}
+.viewer{position:fixed;top:0;left:0;right:0;height:var(--app);z-index:40;background:#0b0b0d;display:flex;flex-direction:column;color:#fff;padding-top:var(--sat);padding-bottom:var(--sab);max-width:440px;margin:0 auto}
 .vbar{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 16px}
 .vbar b{font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .vbar button,.vfoot button{color:#fff;font-weight:700;min-height:44px;padding:0 6px}
@@ -277,7 +292,7 @@ body.dragging{-webkit-user-select:none;user-select:none}
 .gslide img{max-width:100%;max-height:100%;object-fit:contain;border-radius:6px}
 
 /* tabs */
-nav.tabs{position:fixed;left:0;right:0;bottom:0;z-index:10;background:color-mix(in srgb,var(--bg) 94%,transparent);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-top:1px solid var(--line);padding-bottom:max(10px,env(safe-area-inset-bottom,0px));max-width:440px;margin:0 auto}
+nav.tabs{flex:none;position:relative;z-index:10;background:var(--bg);border-top:1px solid var(--line);padding-bottom:max(6px,calc(var(--sab) - 12px))}
 nav.tabs .in{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));max-width:none;margin:0 auto}
 nav.tabs a{display:grid;justify-items:center;gap:2px;padding:7px 4px 5px;text-decoration:none;font-size:12px;color:var(--mute);min-height:52px}
 nav.tabs a i{display:grid;place-items:center;width:48px;height:26px;border-radius:999px}
@@ -287,14 +302,18 @@ nav.tabs a.on i{background:light-dark(#fbe6e4,#3a1d1b)}
 
 /* sheets */
 html.lock,html.lock body{overflow:hidden;overscroll-behavior:none}
-.sheet{position:fixed;inset:0;z-index:20;background:rgba(0,0,0,.45);display:flex;align-items:flex-end;justify-content:center;overscroll-behavior:none}
-.sheet form{position:relative;background:var(--bg);width:100%;max-width:440px;display:flex;flex-direction:column;overflow:hidden;max-height:min(88svh,760px);border-radius:18px 18px 0 0}
+.sheet{position:fixed;top:var(--vt,0px);left:0;right:0;height:var(--vh,var(--app));z-index:20;background:rgba(0,0,0,.45);display:flex;align-items:flex-end;justify-content:center;overscroll-behavior:none}
+.sheet form{position:relative;background:var(--bg);width:100%;max-width:440px;display:flex;flex-direction:column;overflow:hidden;max-height:min(88%,760px);border-radius:18px 18px 0 0}
 .sheet form::before{content:"";flex:none;width:36px;height:4px;margin:8px auto 0;border-radius:99px;background:var(--off)}
 .shd{flex:none;display:flex;justify-content:space-between;align-items:center;gap:12px;padding:8px 20px 0}
 .shd h3{margin:0;font-size:20px;font-weight:700;line-height:1.25;letter-spacing:-.01em}
 .xbtn{flex:none;min-height:44px;padding:0 4px;font-size:14px;font-weight:600;color:var(--mute)}
 .sbody{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;padding:0 20px 18px;overscroll-behavior:none;-webkit-overflow-scrolling:touch}
-.sfoot{flex:none;margin:0;padding:10px 20px calc(14px + env(safe-area-inset-bottom,0px));background:var(--bg)}
+.sfoot{flex:none;margin:0;padding:10px 20px max(14px,var(--sab));background:var(--bg)}
+html.kb{--sab:0px}
+html.kb .sheet form{max-height:calc(100% - max(8px,var(--sat)))}
+html.kb .sfoot{padding-bottom:10px}
+html.kb .sheet::after{content:"";position:absolute;top:100%;left:0;right:0;height:60vh;max-width:440px;margin:0 auto;background:var(--bg)}
 .fg{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 10px}
 .fd{grid-column:1/-1}
 .fd.h{grid-column:auto}
@@ -326,7 +345,7 @@ details[open]>summary::after{transform:rotate(-135deg)}
 .upbig svg{width:18px;height:18px;color:var(--ai)}
 .or{margin:16px 0 0;font-size:13px;color:var(--mute)}
 .maplink{display:inline-flex;align-items:center;min-height:44px;margin-top:6px;font-size:13px;font-weight:600;color:var(--ai)}
-.iact{display:grid;gap:8px;padding-bottom:calc(16px + env(safe-area-inset-bottom,0px))}
+.iact{display:grid;gap:8px;padding-bottom:calc(16px + var(--sab))}
 .cscrim{position:fixed;inset:0;z-index:30;background:rgba(0,0,0,.08)}
 .cmenu{position:fixed;z-index:32;min-width:176px;background:var(--bg);border-radius:12px;box-shadow:0 14px 40px rgba(0,0,0,.24),0 0 0 1px var(--line);padding:6px;opacity:0;transform:translateY(-4px) scale(.97);transition:opacity .14s ease,transform .14s ease}
 .cmenu.in{opacity:1;transform:none}
@@ -334,7 +353,7 @@ details[open]>summary::after{transform:rotate(-135deg)}
 .cmenu button:hover,.cmenu button:focus-visible{background:var(--card)}
 .cmenu svg{width:16px;height:16px;flex:none}
 .cmenu .cdel{color:var(--shu)}
-.toast{position:fixed;left:50%;bottom:max(82px,calc(env(safe-area-inset-bottom,0px) + 72px));transform:translateX(-50%);z-index:50;width:max-content;background:var(--ink);color:var(--bg);padding:9px 16px;border-radius:22px;font-size:13px;font-weight:600;line-height:1.4;max-width:min(calc(100% - 32px),408px);text-align:center;display:flex;align-items:center;justify-content:center;gap:10px}
+.toast{position:fixed;left:50%;bottom:calc(100% - var(--app) + 74px + var(--sab));transform:translateX(-50%);z-index:50;width:max-content;background:var(--ink);color:var(--bg);padding:9px 16px;border-radius:22px;font-size:13px;font-weight:600;line-height:1.4;max-width:min(calc(100% - 32px),408px);text-align:center;display:flex;align-items:center;justify-content:center;gap:10px}
 .toast .undo{color:var(--bg);font-weight:700;text-decoration:underline;text-underline-offset:3px;min-height:32px;padding:0 2px}
 .toast>svg{flex:none;width:16px;height:16px}
 
@@ -347,6 +366,18 @@ details[open]>summary::after{transform:rotate(-135deg)}
 @media(min-width:480px){
 body{background:light-dark(#ebe8e4,#08090a)}
 #root>main,.slide{scrollbar-width:none}
+}
+
+/* a phone on its side: a slimmer bar leaves more room */
+@media(max-height:430px) and (orientation:landscape){
+nav.tabs a{display:flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:0 4px}
+nav.tabs a i{width:30px}
+.sheet form{max-height:96%}
+}
+/* the narrowest phones */
+@media(max-width:350px){
+.wrap{padding-left:16px;padding-right:16px}
+.route{margin:0 -16px;padding-left:16px}
 }
 
 /* confetti */
@@ -399,6 +430,6 @@ body{background:light-dark(#ebe8e4,#08090a)}
 </style></head>
 <body><div id="root"></div>
 <noscript>This trip app needs JavaScript.</noscript>
-<script src="config.js?v=13"></script>
-<script src="app.js?v=13"></script>
+<script src="config.js?v=14"></script>
+<script src="app.js?v=14"></script>
 </body></html>
