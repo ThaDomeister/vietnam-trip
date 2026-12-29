@@ -3,6 +3,4 @@
 window.TRIP_CONFIG = {
   supabaseUrl: 'https://lkjqhicrehfujdvkxwjj.supabase.co',
   supabaseAnonKey: 'sb_publishable_DWu_F9ovAupm6hMzwYVDIw_xEEWlxJB',
-  // The trip's local time zone, used for "today" and the "Now" line.
-  timeZone: 'Asia/Ho_Chi_Minh'
 };

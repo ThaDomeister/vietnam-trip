@@ -2,7 +2,6 @@
 'use strict';
 const CFG = window.TRIP_CONFIG || {};
 const ROOT = document.getElementById('root');
-const TZN = CFG.timeZone || 'Asia/Ho_Chi_Minh';
 const CODEK = 'trip-code', POSK = 'trip-pos', VIEWK = 'trip-view';
 
 let S = null, version = 0, code = '', gateErr = '', gateBusy = false;
@@ -29,7 +28,7 @@ function norm(d) {
   return d;
 }
 function calc() {
-  today = new Date().toLocaleDateString('en-CA', {timeZone:TZN});
+  today = nowLocal().slice(0, 10);
   first = S.days[0] ? S.days[0].date : today; last = S.days.length ? S.days[S.days.length - 1].date : today;
   inTrip = !!S.days.length && today >= first && today <= last;
   document.title = S.title;
@@ -159,7 +158,19 @@ function burst(el) {
   b.innerHTML = Array.from({length:16}, (_, k) => { const a = k / 16 * Math.PI * 2, d = 44 + k % 3 * 22; return '<i style="--dx:' + Math.round(Math.cos(a) * d) + 'px;--dy:' + Math.round(Math.sin(a) * d - 14) + 'px;--c:' + C[k % 5] + ';--w:' + k % 4 * 20 + 'ms"></i>'; }).join('');
   document.body.appendChild(b); setTimeout(() => b.remove(), 1100);
 }
-const nowLocal = () => new Date().toLocaleString('sv-SE', {timeZone:TZN}).slice(0, 16).replace(' ', 'T');
+const HR = 36e5, TZ = {SYD:11, WSI:11, MEL:11, BNE:10, SGN:7, DAD:7, HAN:7, CXR:7, PQC:7, HUI:7, SIN:8, KUL:8, BKK:7, DMK:7};
+/* the real moment a flight or bus leaves and arrives: each clock time is read in its own city, and buses run in Vietnam */
+const moment = (date, t, code) => { const m = mins(t); return m == null ? null : Date.parse(date + 'T' + hhmm(m) + 'Z') - (TZ[code] ?? 7) * HR; };
+const legDep = l => moment(l.date, l.dt, l.fc), legArr = l => moment(arrD(l), l.at, l.tc);
+const legEnds = l => { const a = legArr(l), d = legDep(l); return a ?? (d == null ? null : d + (l.k === 'flight' ? 3 : 6) * HR); }; // no arrival time: a guess, never shown
+/* "now" is the time where the group is: home until the first flight leaves, then wherever the last flight went. The phone's own zone is only the fallback. */
+function hereOff() {
+  const fl = S ? S.legs.filter(l => l.k === 'flight' && l.date) : [];
+  let o = fl[0] && TZ[fl[0].fc]; if (o == null) return -new Date().getTimezoneOffset() / 60;
+  fl.forEach(l => { const at = legDep(l) ?? legArr(l) ?? Date.parse(l.date + 'T23:59Z') - o * HR; if (Date.now() >= at && TZ[l.tc] != null) o = TZ[l.tc]; });
+  return o;
+}
+const nowLocal = () => new Date(Date.now() + hereOff() * HR).toISOString().slice(0, 16);
 
 const svg = (p, fill) => '<svg viewBox="0 0 24 24" ' + (fill ? 'fill="currentColor"' : 'fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"') + ' aria-hidden="true">' + p + '</svg>';
 const I = {
@@ -262,7 +273,7 @@ function startAt() {
   if (resume) { const ri = S.days.findIndex(d => d.date === resume.day); if (ri >= 0) cur = ri; }
 }
 /* a travel day is named after where you end up; the flight or bus above it shows the way there */
-const heading = d => { const t = d.title || '', st = stayOn(d.date); return /→/.test(t) ? t.split('→').pop().trim() : t || (st ? st.city : fd(d.date, {weekday:'long'})); };
+const heading = d => { const t = d.title || '', st = stayOn(d.date); return /→/.test(t) ? t.split('→').pop().trim() : t || (st ? st.city : (travel(d).map(x => short(x.l.to)).pop() || fd(d.date, {weekday:'long'}))); };
 const subTitle = d => d.desc || '';
 const ends = l => l.k === 'flight' ? [l.fc || short(l.from), l.tc || short(l.to)] : [short(l.from), short(l.to)];
 const WAY = '<svg class="way" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-label="to"><path d="M4 12h15M13 6l6 6-6 6"/></svg>';
@@ -338,26 +349,34 @@ function ovRow(it, di, ii) {
 const byTime = d => travel(d).map(t => ({t, ii:-1, m:t.m})).concat(d.items.map((it, ii) => ({it, ii, m:(atMin(it.t) || {}).m})).filter(e => !dupLeg(d, e.it)))
   .sort((x, y) => (x.m ?? (x.t ? -1 : 9999)) - (y.m ?? (y.t ? -1 : 9999)) || x.ii - y.ii);
 const travelRow = t => '<li class="ov2 tr"><a class="tri" href="#transport" data-leg="' + t.i + '" tabindex="-1" aria-hidden="true">' + ico(t.l.k) + '</a>' + travelBlock(t, t.a != null ? Math.round(64 + Math.min(44, (t.b - t.a) / 60 * 5)) : 0) + '</a></li>';
-const FAB = '<div class="fabw"><button class="fab" data-additem aria-label="Add a plan to this day">' + I.plus + '</button></div>';
+const FABS = {itinerary:['data-additem', 'Add a plan to this day'], stays:['data-addown="stay"', 'Add a stay'], transport:['data-addown="leg"', 'Add a flight or bus']};
+const fab = t => FABS[t] && (t !== 'itinerary' || S.days.length) ? '<div class="fabw"><button class="fab" ' + FABS[t][0] + ' aria-label="' + FABS[t][1] + '">' + I.plus + '</button></div>' : '';
 function dayBody(d, di) {
-  if (!planned(d)) return '<div class="emptyd">' + PI.sun + '<b>Free day</b></div>';
+  if (view !== 'slots' && !planned(d)) return '<div class="emptyd">' + PI.sun + '<b>Free day</b></div>';
   return (view === 'slots' ? timeline(d, di) : '<ul class="rail">' + byTime(d).map(e => e.t ? travelRow(e.t) : ovRow(e.it, di, e.ii)).join('') + '</ul>');
 }
 function daySlide(di) {
-  const d = S.days[di], v = view === 'slots', sub = subTitle(d);
-  return '<section class="slide' + (d.date === today ? ' today' : '') + '" data-di="' + di + '"><div class="wrap"><header>' +
-    '<div class="kick"><span>' + esc(wk(d.date) + ' ' + dm(d.date)) + '</span>' + (planned(d) ? '<button class="rpen" data-view="' + (v ? 'ov' : 'slots') + '" aria-label="' + (v ? 'Show as a list' : 'Show by the hour') + '">' + (v ? LISTI : CLOCKI) + '</button>' : '') +
-    '<button class="rpen" data-dayedit="' + di + '" aria-label="Edit the title of this day">' + I.pen + '</button></div>' +
-    '<h2 class="city">' + esc(heading(d)) + '</h2>' + (sub ? '<p class="st2">' + esc(sub) + '</p>' : '') + '</header>' +
+  const d = S.days[di], sub = subTitle(d);
+  return '<section class="slide' + (d.date === today ? ' today' : '') + '" data-di="' + di + '" aria-label="' + esc(fd(d.date, {weekday:'long', day:'numeric', month:'long'})) + '"><div class="wrap"><header class="dh"><h2 class="city">' + esc(heading(d)) + '</h2>' +
+    '<button class="rpen" data-dayedit="' + di + '" aria-label="Edit the title of this day">' + I.pen + '</button></header>' + (sub ? '<p class="st2">' + esc(sub) + '</p>' : '') +
     '<div class="db">' + dayBody(d, di) + '</div></div></section>';
 }
+const VIEWS = () => [['ov', 'List', LISTI], ['slots', 'Hours', CLOCKI]];
+const viewSwitch = () => '<div class="wrap segw"><div class="seg" role="group" aria-label="How the day is shown">' + VIEWS().map(([k, n, ic]) => '<button data-view="' + k + '" aria-pressed="' + (view === k) + '">' + ic + n + '</button>').join('') + '</div></div>';
 const CLOCKI = svg('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/>'), LISTI = svg('<path d="M8 6h12M8 12h12M8 18h12M3.5 6h.01M3.5 12h.01M3.5 18h.01"/>');
 const APPROX = [[/breakfast/, 8], [/early/, 7], [/morn/, 9], [/midday|noon|lunch/, 12], [/arvo|afternoon/, 14], [/sunset|dusk/, 17], [/dinner/, 19], [/evening/, 18], [/night/, 21], [/late/, 22]];
 const atMin = t => { const m = mins(t); if (m != null) return {m, ex:true}; const s = String(t || '').toLowerCase(); for (const [re, hr] of APPROX) if (re.test(s)) return {m:hr * 60, ex:false}; return null; };
 const hrLab = x => { x = x % 24; return (x % 12 || 12) + (x < 12 ? ' am' : ' pm'); };
+const GRIP = '<span class="grip" aria-hidden="true"><svg viewBox="0 0 12 20" fill="currentColor"><circle cx="3" cy="4" r="1.6"/><circle cx="9" cy="4" r="1.6"/><circle cx="3" cy="10" r="1.6"/><circle cx="9" cy="10" r="1.6"/><circle cx="3" cy="16" r="1.6"/><circle cx="9" cy="16" r="1.6"/></svg></span>';
 function tlCard(it, di, ii, a) {
-  const o = opened.has(okey(di, ii));
-  return '<div class="ti' + (a.ex ? '' : ' ap') + (it.done ? ' dn' : '') + ' ed' + (o ? ' xp' : '') + '" data-tog="' + okey(di, ii) + '" data-d="' + di + '" data-i="' + ii + '" role="button" tabindex="0" aria-expanded="' + o + '"><div><span class="tt">' + esc(a.ex ? fmtT(it.t) : it.t) + '</span><span class="n">' + esc(it.n) + '</span></div>' + CHEV + (o ? more(it, di, ii) : '') + '</div>';
+  const o = opened.has(okey(di, ii)), any = !atMin(it.t);
+  return '<div class="ti' + (any ? ' an' : a.ex ? '' : ' ap') + (it.done ? ' dn' : '') + ' ed' + (o ? ' xp' : '') + '" data-tog="' + okey(di, ii) + '" data-d="' + di + '" data-i="' + ii + '" role="button" tabindex="0" aria-expanded="' + o + '">' + (any ? GRIP : '') + '<div><span class="tt">' + esc(a.ex ? fmtT(it.t) : it.t) + '</span><span class="n">' + esc(it.n) + '</span></div>' + CHEV + (o ? more(it, di, ii) : '') + '</div>';
+}
+/* minutes into the day for the Now line; in the air it moves along the flight, since the two ends keep different clocks */
+function dayNow(d) {
+  if (d.date !== today) return null;
+  const t = travel(d).find(x => x.a != null && legDep(x.l) != null && legArr(x.l) != null && Date.now() >= legDep(x.l) && Date.now() < legArr(x.l) && x.l.date === arrD(x.l));
+  return t ? t.a + (t.b - t.a) * (Date.now() - legDep(t.l)) / (legArr(t.l) - legDep(t.l)) : nowMin();
 }
 function timeline(d, di) {
   const all = byTime(d), ent = all.map(e => e.t ? {t:e.t, m:e.m} : {it:e.it, ii:e.ii, a:atMin(e.it.t), m:e.m});
@@ -365,7 +384,7 @@ function timeline(d, di) {
   const lastHr = e => e.t && e.t.a != null ? Math.floor((e.t.b - 1) / 60) : Math.floor(e.m / 60);
   let h0 = 7, h1 = 22;
   timed.forEach(e => { h0 = Math.min(h0, Math.floor(e.m / 60)); h1 = Math.max(h1, lastHr(e)); });
-  const nowM = d.date === today ? mins(nowLocal().slice(11)) : null, NOW = '<div class="nowln"><span>Now</span></div>';
+  const nowM = dayNow(d), NOW = '<div class="nowln"><span>Now</span></div>';
   let rows = '';
   for (let hr = h0; hr <= h1; hr++) {
     /* a trip that runs for hours joins its hours into one row that it fills */
@@ -384,12 +403,12 @@ function timeline(d, di) {
     rows += '<div class="hr' + (inner ? '' : ' e') + (to > hr ? ' ms' : '') + '" data-h="' + hr + '" data-n="' + (to - hr + 1) + '"><div class="hls">' + labs + '</div><div class="hc">' + inner + '</div></div>';
     hr = to;
   }
-  return (any.length ? '<div class="anyt"><b>Anytime</b>' + any.map(e => e.t ? travelBlock(e.t) + '</a>' : tlCard(e.it, di, e.ii, {ex:true})).join('') + '</div>' : '') + '<div class="tl">' + rows + '</div>';
+  return '<div class="anyt' + (any.length ? '' : ' none') + '"><b>Anytime</b>' + any.map(e => e.t ? travelBlock(e.t) + '</a>' : tlCard(e.it, di, e.ii, {ex:true})).join('') + '</div><div class="tl">' + rows + '</div>';
 }
 function itinerary() {
   if (!S.days.length) return '<div class="wrap"><div class="emptyd"><b>No days yet</b></div></div>';
   const chips = S.days.map((d, i) => '<button class="chip' + (d.date === today ? ' today' : '') + (planned(d) ? ' pl' : '') + (dayDone(d) ? ' al' : '') + (i === cur ? ' cur' : '') + '" data-go="' + esc(d.date) + '" aria-label="' + esc(fd(d.date, {weekday:'long', day:'numeric', month:'long'}) + (dayDone(d) ? ', all done' : planned(d) ? ', planned' : ', free')) + '"><span class="wd">' + esc(wk(d.date)) + '</span><b>' + esc(fd(d.date, {day:'numeric'})) + '</b><em>' + I.star + '</em></button>').join('');
-  return '<div class="strip"><div class="wrap in">' + chips + '</div></div><div class="car" id="car">' + S.days.map((_, i) => daySlide(i)).join('') + '</div>';
+  return '<div class="strip"><div class="wrap in">' + chips + '</div>' + viewSwitch() + '</div><div class="car" id="car">' + S.days.map((_, i) => daySlide(i)).join('') + '</div>';
 }
 const carEl = () => document.getElementById('car');
 function posNow() {
@@ -430,21 +449,86 @@ function onCarScroll() {
 
 /* ---------- home ---------- */
 let freshLeg = -1;
-function home() {
-  const sec = (t, body, act) => '<section class="hsec"><h3>' + t + (act || '') + '</h3>' + body + '</section>';
-  let plan = '';
-  if (S.days.length) {
-    const ti = S.days.findIndex(d => d.date === today), gi = inTrip && ti >= 0 ? ti : today < first ? 0 : S.days.length - 1, d = S.days[gi], shown = byTime(d).slice(0, 4);
-    plan = sec(inTrip ? 'Today' : today < first ? 'First day' : 'Last day', '<div class="hcard hday" data-go="' + esc(d.date) + '" role="button" tabindex="0"><h2 class="hcity">' + esc(heading(d)) + '</h2>' +
-      (shown.length ? '<ul class="mini">' + shown.map(({it, t}) => t ? '<li class="tr"><i>' + ico(t.l.k) + '</i><span>' + esc(ends(t.l)[0]) + WAY + esc(ends(t.l)[1]) + '</span>' + (t.l.date === d.date && t.l.dt ? '<span class="t">' + tParts(t.l.dt) + '</span>' : t.l.at ? '<span class="t">' + tParts(t.l.at) + '</span>' : '') + '</li>' : '<li' + (it.done ? ' class="dn"' : '') + '><i>' + planIcon(it) + '</i><span>' + esc(it.n) + '</span>' + (it.t ? '<span class="t">' + tParts(it.t) + '</span>' : '') + '</li>').join('') + '</ul>' : '') + '</div>');
-  }
-  const nl = nextLeg(), l = nl >= 0 ? S.legs[nl] : null;
-  const legHtml = l ? sec(l.k === 'flight' ? 'Next flight' : 'Next ride', '<div class="hcard" data-leg="' + nl + '" role="button" tabindex="0">' + legCard(l, nl) + '</div>') : '';
-  const s = S.stays.find(x => x.outD > today), now = s && inTrip && s.inD <= today;
-  const stayHtml = s ? sec(now ? 'Tonight' : 'Next stay', '<a class="hcard hstay" href="#stays"><i>' + I.bed + '</i><b>' + esc(s.city) + '</b><span>' + esc(dm(s.inD)) + '</span></a>') : '';
-  return header() + '<div class="wrap home">' + (inTrip ? plan + legHtml : legHtml + plan) + stayHtml +
-    '<div id="photos">' + sec('Photos', photosHtml(), S.photos.length ? '<button class="rpen" data-addph aria-label="Add photos">' + I.plus + '</button>' : '') + '</div></div>';
+const sec = (t, body, act) => '<section class="hsec"><h3>' + t + (act || '') + '</h3>' + body + '</section>';
+const nowMin = () => mins(nowLocal().slice(11));
+/* flights and long buses that leave within 24 hours, or are on the way now. With no time set: the day before and the day itself. */
+function soonLegs() {
+  const now = Date.now();
+  return S.legs.map((l, i) => ({l, i, d:legDep(l), e:legEnds(l)})).filter(x => {
+    if (!isBig(x.l) || !x.l.date) return false;
+    if (x.d != null) return now >= x.d - 24 * HR && now < x.e;
+    return (x.l.date === today || x.l.date === addDays(today, 1)) && !(x.e != null && now >= x.e);
+  }).map(x => ({...x, on:x.d != null && now >= x.d})).sort((p, q) => (p.d ?? Date.parse(p.l.date + 'T05:00Z')) - (q.d ?? Date.parse(q.l.date + 'T05:00Z')));
 }
+const RIDE = {flight:'Flight', bus:'Bus', train:'Train', boat:'Boat', bike:'Ride'};
+const inFor = ms => { const m = Math.max(1, Math.ceil(ms / 6e4)), hh = Math.floor(m / 60); return hh ? hh + 'h' + (m % 60 ? ' ' + m % 60 + 'm' : '') : m + ' min'; };
+/* words that can't be misread around midnight */
+function whenWords(l) {
+  const m = mins(l.dt), day = wk(l.date) + ' ' + dm(l.date), tom = l.date !== today;
+  if (m == null) return [tom ? 'tomorrow' : 'today', day + ', time not set'];
+  if (m < 300) return [tom ? 'tonight, after midnight' : 'tonight, ' + fmtT(l.dt), tom ? day + ', ' + fmtT(l.dt) : day];
+  return [(tom ? 'tomorrow, ' : m >= 1080 ? 'tonight, ' : 'today, ') + fmtT(l.dt), day];
+}
+function hero(list) {
+  if (!list.length) return '';
+  const {l, i, d, on} = list[0], kind = RIDE[l.k] || 'Ride', fl = l.k === 'flight', a = legArr(l), [x, y] = ends(l), left = d == null ? null : d - Date.now();
+  let head, sub, pill = '';
+  if (on) { head = 'On the way to ' + short(l.to); sub = a != null ? (fl ? 'Lands ' : 'Arrives ') + fmtT(l.at) + (arrD(l) !== today ? ', ' + wk(arrD(l)) + ' ' + dm(arrD(l)) : '') : 'Left at ' + fmtT(l.dt); if (a != null) pill = inFor(a - Date.now()) + ' to go'; }
+  else { const w = whenWords(l); head = kind + ' ' + w[0]; sub = w[1]; if (left != null) pill = 'Leaves in ' + inFor(left); }
+  const from = fl ? [short(l.from), l.no, l.term && (/term/i.test(l.term) ? l.term : 'Terminal ' + l.term)] : [String(l.pu || '').split('\n').find(s => s.trim()) || (safeUrl(l.pm) ? 'Pickup on the map' : 'From ' + short(l.from))];
+  const big = on || l.date === today || (left != null && left < 6 * HR), rest = list.slice(1);
+  return '<section class="hero' + (big ? ' big' : '') + '"><button class="hbox" data-leg="' + i + '"><i>' + ico(l.k) + '</i><strong>' + esc(head) + '</strong><span class="hs">' + esc(sub) + '</span>' + (pill ? '<em>' + esc(pill) + '</em>' : '') +
+    '<span class="hr2"><b>' + esc(x) + WAY + esc(y) + '</b><span>' + (fl ? '' : I.pin) + '<span>' + esc(from.filter(Boolean).join(' · ')) + '</span></span></span></button>' +
+    (rest.length ? '<div class="soon">' + rest.map(q => { const w = whenWords(q.l), e = ends(q.l); return '<button class="srow" data-leg="' + q.i + '"><i>' + ico(q.l.k) + '</i><b>' + esc(e[0]) + WAY + esc(e[1]) + '</b><span>' + esc(mins(q.l.dt) == null ? w[0] + ', time not set' : mins(q.l.dt) < 300 ? w[1] : w[0]).replace(/^t/, 'T') + '</span></button>'; }).join('') + '</div>' : '') + '</section>';
+}
+/* where each plan of the day stands: gone, on now, or next. Only one stands out. */
+function dayState(list, heroI) {
+  const n = nowMin(), t = Date.now(), st = new Map(), open = e => !(e.it && e.it.done);
+  list.forEach((e, k) => {
+    if (e.t) { const a = legDep(e.t.l), b = legEnds(e.t.l); if (b != null) st.set(e, t >= b ? 'past' : a != null && t >= a ? 'on' : 'later'); return; }
+    if (e.m == null) return;
+    const nx = list.slice(k + 1).find(x => x.m != null && x.m > e.m), end = Math.min(e.m + 90, nx ? nx.m : 1440);
+    st.set(e, n >= end ? 'past' : n >= e.m ? 'on' : 'later');
+  });
+  const on = list.filter(e => st.get(e) === 'on' && open(e)).pop(), next = list.find(e => st.get(e) === 'later' && open(e)), top = on || next;
+  return e => e === top ? (e.t && e.t.i === heroI ? '' : on ? 'Now' : 'Next') : st.get(e) === 'past' || (st.get(e) === 'on' && top) || !open(e) ? 'past' : '';
+}
+function miniRow(e, d, s) {
+  const tag = s === 'Now' || s === 'Next' ? '<em>' + s + '</em>' : '', cls = (e.t ? 'tr ' : '') + (tag ? 'hot' : s === 'past' ? 'dn' : '');
+  if (!e.t) return '<li class="' + cls + '"><i>' + planIcon(e.it) + '</i><span>' + esc(e.it.n) + tag + '</span>' + (e.it.t ? '<span class="t">' + tParts(e.it.t) + '</span>' : '') + '</li>';
+  const l = e.t.l, [a, b] = ends(l), arr = l.at && (s === 'Now' || !(l.date === d.date && l.dt)), t = arr ? l.at : l.dt;
+  return '<li class="' + cls + '"><i>' + ico(l.k) + '</i><span>' + esc(a) + WAY + esc(b) + tag + '</span>' + (t ? '<span class="t">' + (arr && s === 'Now' ? '<small class="l">' + (l.k === 'flight' ? 'lands' : 'arrives') + '</small> ' : '') + tParts(t) + '</span>' : '') + '</li>';
+}
+function dayCard(soon) {
+  const ti = S.days.findIndex(d => d.date === today), d = S.days[inTrip && ti >= 0 ? ti : 0], list = byTime(d), st = inTrip ? dayState(list, soon[0] && soon[0].i) : () => '';
+  return sec((inTrip ? 'Today' : 'First day') + '<span>' + esc(wk(d.date) + ' ' + dm(d.date)) + '</span>', '<div class="hcard hday" data-go="' + esc(d.date) + '" role="button" tabindex="0"><h2 class="hcity">' + esc(heading(d)) + '</h2>' +
+    (list.length ? '<ul class="mini">' + list.map(e => miniRow(e, d, st(e))).join('') + '</ul>' : '<p class="hfree">Free day</p>') + '</div>');
+}
+const nowBlock = () => { const soon = soonLegs(); return hero(soon) + (today > last ? '' : dayCard(soon)); };
+function home() {
+  if (!S.days.length) return header() + '<div class="wrap home">' + photoSec() + '</div>';
+  const row = (at, ic, a, b) => '<button class="srow" ' + at + '><i>' + ic + '</i><b>' + a + '</b><span>' + esc(b) + '</span></button>', day = s => wk(s) + ' ' + dm(s), rows = [];
+  if (today > last) return header() + '<div class="wrap home"><div id="now">' + nowBlock() + '</div>' + photoSec() + '<section class="hsec"><div class="soon">' + row('data-go="' + esc(first) + '"', I.cal, 'Look back at the trip', '') + '</div></section></div>';
+  const s = S.stays.find(x => x.outD > today), now = s && inTrip && s.inD <= today;
+  if (s) rows.push(row('data-tabto="stays"', I.bed, esc(s.city), now ? 'Tonight' : day(s.inD)));
+  if (inTrip) {
+    const nd = S.days.find(d => d.date === addDays(today, 1)), seen = soonLegs().map(e => e.i), li = S.legs.findIndex((l, i) => isBig(l) && l.date > today && !seen.includes(i));
+    if (nd) rows.push(row('data-go="' + esc(nd.date) + '"', I.cal, esc(heading(nd)), 'Tomorrow'));
+    if (li >= 0) { const l = S.legs[li], [a, b] = ends(l); rows.push(row('data-leg="' + li + '"', ico(l.k), esc(a) + WAY + esc(b), day(l.date))); }
+  }
+  return header() + '<div class="wrap home"><div id="now">' + nowBlock() + '</div>' + (rows.length ? sec('Coming up', '<div class="soon">' + rows.join('') + '</div>') : '') + photoSec() + '</div>';
+}
+const photoSec = () => '<div id="photos">' + sec('Photos', photosHtml(), S.photos.length ? '<button class="rpen" data-addph aria-label="Add photos">' + I.plus + '</button>' : '') + '</div>';
+/* Now and Next move on by themselves while Home is open, and a new day brings its own plans */
+function tickHome() {
+  if (!S || document.hidden || tab() !== 'home' || sheet || viewDoc || gal != null || pdrag) return;
+  const was = today; calc();
+  const el = document.getElementById('now');
+  if (was !== today) { render(); return; }
+  const n = nowBlock(); if (el && el.dataset.h !== n) { el.innerHTML = n; el.dataset.h = n; }
+}
+setInterval(tickHome, 30000);
+document.addEventListener('visibilitychange', tickHome);
 let deckTop = 0;
 function photosHtml() {
   const ph = S.photos.slice().reverse(), n = ph.length;
@@ -490,7 +574,7 @@ function showGal() {
 }
 
 /* ---------- stays & transport ---------- */
-const pageHead = (t, k, lab) => '<div class="phd"><h2 class="pg">' + t + '</h2><button class="padd" data-addown="' + k + '" aria-label="' + lab + '">' + I.plus + '</button></div>';
+const pageHead = t => '<div class="phd"><h2 class="pg">' + t + '</h2></div>';
 const openS = new Set();
 function stayCard(s, i) {
   const o = openS.has(i), n = nights(s.inD, s.outD), now = inTrip && s.inD <= today && today < s.outD;
@@ -504,10 +588,10 @@ function stayCard(s, i) {
 }
 const MOON = svg('<path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/>', 1);
 function stays() {
-  return '<div class="wrap">' + pageHead('Stays', 'stay', 'Add a stay') + '<div class="legs">' +
+  return '<div class="wrap">' + pageHead('Stays') + '<div class="legs">' +
     S.stays.map((s, i) => swWrap('stay', i, stayCard(s, i), 'fw' + (s.outD <= today ? ' past' : ''))).join('') + '</div></div>';
 }
-const TZ = {SYD:11, WSI:11, MEL:11, BNE:10, SGN:7, DAD:7, HAN:7, CXR:7, PQC:7, HUI:7, SIN:8, KUL:8, BKK:7, DMK:7};
+
 function legDur(l) {
   const a = mins(l.dt), b = mins(l.at);
   if (a == null || b == null) return '';
@@ -524,8 +608,7 @@ function docRow(k, i) {
 }
 const SWA = (k, i) => '<div class="swa"><button class="swt" data-att="' + k + ':' + i + '">' + I.clip + '<span>Attach</span></button><button class="swe" data-edit="' + k + '" data-i="' + i + '">' + I.pen + '<span>Edit</span></button><button class="swd" data-del="' + k + ':' + i + '">' + I.trash + '<span>Delete</span></button></div>';
 const swWrap = (k, i, inner, cls) => '<div class="swr' + (cls ? ' ' + cls : '') + '" data-sw="' + k + ':' + i + '">' + SWA(k, i) + inner + '</div>';
-const legEnd = l => arrD(l) + 'T' + (clockOf(l.at) || clockOf(l.dt) || '23:59');
-const isPast = l => legEnd(l) < nowLocal();
+const isPast = l => { const e = legEnds(l); return e != null ? Date.now() >= e : l.date < today; };
 const ownActs = (k, i) => '<div class="acts"><button data-edit="' + k + '" data-i="' + i + '">' + I.pen + 'Edit</button><button data-att="' + k + ':' + i + '">' + I.clip + 'Attach</button></div>';
 const nextDay = l => arrD(l) !== l.date ? '<sup>+' + nights(l.date, arrD(l)) + '</sup>' : '';
 const openL = new Set();
@@ -545,7 +628,7 @@ function legCard(l, i, full) {
 const nextLeg = () => S.legs.findIndex(l => isBig(l) && !isPast(l));
 /* flights and long buses only. Short rides (Grab, taxi) stay in the saved trip but aren't listed. */
 function transport() {
-  return '<div class="wrap">' + pageHead('Transport', 'leg', 'Add a flight or bus') + '<div class="legs">' +
+  return '<div class="wrap">' + pageHead('Transport') + '<div class="legs">' +
     S.legs.map((l, i) => isBig(l) ? swWrap('leg', i, legCard(l, i, true), 'fw' + (isPast(l) ? ' past' : '')) : '').join('') + '</div></div>';
 }
 function scrollToNextLeg() {
@@ -588,7 +671,7 @@ function render() {
   const om = ROOT.querySelector('main'), keepM = om && lastTab === tab() ? om.scrollTop : 0;
   const t = tab(), c0 = carEl(), keepY = !resetY && c0 && c0.children[cur] ? c0.children[cur].scrollTop : 0; resetY = false;
   ROOT.className = 'v-' + t + (t === 'itinerary' ? ' one' : '');
-  ROOT.innerHTML = '<main' + (lastTab === t ? '' : ' class="enter"') + '>' + (t === 'home' ? home() : t === 'stays' ? stays() : t === 'transport' ? transport() : itinerary()) + '</main>' + (t === 'itinerary' && S.days.length ? FAB : '') +
+  ROOT.innerHTML = '<main' + (lastTab === t ? '' : ' class="enter"') + '>' + (t === 'home' ? home() : t === 'stays' ? stays() : t === 'transport' ? transport() : itinerary()) + '</main>' + fab(t) +
     '<nav class="tabs"><div class="in">' + TABS.map(x => '<a href="#' + x[0] + '"' + (x[0] === t ? ' class="on" aria-current="page"' : '') + '><i>' + x[2] + '</i><span>' + esc(x[1]) + '</span></a>').join('') + '</div></nav>' +
     '<div id="sh"></div><div id="vw"></div><input type="file" id="upf" accept="image/*,application/pdf" multiple hidden><input type="file" id="upph" accept="image/*" multiple hidden>';
   if (t === 'home') {
@@ -669,8 +752,12 @@ function sheetHtml() {
     const id = 'f-' + k, v = o[k] ?? '';
     if (kind === 'day' && k === 'title') ph = heading(o);
     let ctl;
-    if (type === 'time') ctl = '<input id="f-t" name="t" type="time" step="300" value="' + esc(clockOf(v) || (i < 0 ? defTime() : '')) + '">' + (v && !clockOf(v) ? '<div class="pick word"><label><input type="checkbox" name="kt" checked><span>' + esc(v) + '</span></label></div><p class="hint">Tap “' + esc(v) + '” to take it off, or pick a time.</p>' : '');
-    else if (type === 'textarea') ctl = '<textarea id="' + id + '" name="' + k + '">' + esc(v) + '</textarea>';
+    if (type === 'time') {
+      const word = v && !clockOf(v), at0 = word ? 'keep' : v || i < 0 ? 'set' : 'any';
+      return '<div class="fd when" role="radiogroup" aria-label="When"><span class="lab">When</span><div class="pick">' + [word && ['keep', v], ['set', 'Set a time'], ['any', 'Anytime']].filter(Boolean).map(p => '<label><input type="radio" name="tm" value="' + p[0] + '"' + (p[0] === at0 ? ' checked' : '') + '><span>' + esc(p[1]) + '</span></label>').join('') + '</div>' +
+        '<input id="f-t" name="t" type="time" step="300" aria-label="Time" value="' + esc(clockOf(v) || defTime()) + '"></div>';
+    }
+    if (type === 'textarea') ctl = '<textarea id="' + id + '" name="' + k + '">' + esc(v) + '</textarea>';
     else if (type === 'pick') return '<div class="fd" role="radiogroup" aria-label="' + esc(lab) + '"><span class="lab">' + esc(lab) + '</span><div class="pick">' + ph.filter(p => k !== 'k' || !SMALL.includes(p[0]) || p[0] === v).map(p => '<label><input type="radio" name="' + k + '" value="' + p[0] + '"' + (p[0] === v ? ' checked' : '') + '><span>' + (k === 'k' ? ico(p[0]) : '') + p[1] + '</span></label>').join('') + '</div></div>';
     else if (type === 'select') ctl = '<select id="' + id + '" name="' + k + '">' + ph.map(p => '<option value="' + p[0] + '"' + (p[0] === v ? ' selected' : '') + '>' + p[1] + '</option>').join('') + '</select>';
     else ctl = '<input id="' + id + '" name="' + k + '" type="' + type + '" value="' + esc(v) + '"' + (ph ? ' placeholder="' + esc(ph) + '"' : '') + '>';
@@ -689,7 +776,7 @@ function openMenu(el, di, ii) {
   const it = S.days[di] && S.days[di].items[ii]; if (!it || !el) return;
   el.classList.add('lift');
   const m = document.createElement('div'); m.className = 'cmenu'; m.setAttribute('role', 'menu');
-  m.innerHTML = '<button role="menuitem" data-cm="edit">' + I.pen + '<span>Edit</span></button><button role="menuitem" class="cdel" data-cm="del">' + I.trash + '<span>Delete</span></button>';
+  m.innerHTML = '<button role="menuitem" data-cm="edit">' + I.pen + '<span>Edit</span></button>' + (it.t ? '<button role="menuitem" data-cm="any">' + CLOCKI + '<span>Move to Anytime</span></button>' : '') + '<button role="menuitem" class="cdel" data-cm="del">' + I.trash + '<span>Delete</span></button>';
   const scrim = document.createElement('div'); scrim.className = 'cscrim';
   document.body.append(scrim, m);
   const r = el.getBoundingClientRect(), mh = m.offsetHeight, mw = m.offsetWidth, below = r.bottom + 8 + mh < innerHeight - 96;
@@ -741,7 +828,7 @@ function commit(form) {
   if (kind === 'item') {
     if (!o.n) { toast('Add a “What” first.'); return; }
     const prev = i >= 0 ? S.days[d].items[i] : null;
-    if (!o.t && prev && prev.t && !clockOf(prev.t) && form.elements.kt && form.elements.kt.checked) o.t = prev.t;
+    const tm = form.elements.tm.value; if (tm === 'keep' && prev) o.t = prev.t; else if (tm === 'any') delete o.t;
     if (prev && prev.done) o.done = true;
     const was = vis(S.days[d]).length > 0;
     if (i < 0) S.days[d].items.push(o); else S.days[d].items[i] = o;
@@ -801,8 +888,11 @@ function moveDrag(y) {
   if (!drag.moved && Math.abs(y - drag.y0) > 6) { drag.moved = true; if (cm) { const c = cm; cm = null; c.m.remove(); c.scrim.remove(); c.el.classList.remove('lift'); } }
   drag.y = y;
   drag.card.style.transform = 'translateY(' + (y - drag.y0 + drag.slide.scrollTop - drag.s0) + 'px)';
-  drag.m = minuteAt(y - drag.off);
-  const tt = drag.card.querySelector('.tt'); if (tt && drag.moved) tt.textContent = fmtT(hhmm(drag.m));
+  /* above the hours is Anytime, below it a timed card takes the time its top edge is on, an untimed one the time under the finger */
+  drag.any = y < drag.tl.getBoundingClientRect().top - 4; drag.m = drag.any ? null : minuteAt(y - drag.off);
+  drag.zone.classList.toggle('over', drag.moved && drag.any);
+  drag.tl.querySelectorAll('.hr').forEach(rw => rw.classList.toggle('over', drag.moved && !drag.any && drag.m >= +rw.dataset.h * 60 && drag.m < (+rw.dataset.h + +rw.dataset.n) * 60));
+  const tt = drag.card.querySelector('.tt'); if (tt && drag.moved) tt.textContent = drag.any ? 'Anytime' : fmtT(hhmm(drag.m));
 }
 function dragLoop() {
   if (!drag) return;
@@ -812,9 +902,9 @@ function dragLoop() {
   moveDrag(drag.y); requestAnimationFrame(dragLoop);
 }
 function beginDrag(card, y) {
-  const slide = card.closest('.slide'), tl = slide && slide.querySelector('.tl');
-  if (!tl || !card.closest('.tl')) return;
-  drag = {card, slide, tl, di:+card.dataset.d, ii:+card.dataset.i, y0:y, s0:slide.scrollTop, off:y - card.getBoundingClientRect().top, y, m:null, moved:false};
+  const slide = card.closest('.slide'), tl = slide && slide.querySelector('.tl'), zone = slide && slide.querySelector('.anyt');
+  if (!tl || !zone) return;
+  drag = {card, slide, tl, zone, any:false, di:+card.dataset.d, ii:+card.dataset.i, y0:y, s0:slide.scrollTop, off:card.closest('.anyt') ? 0 : y - card.getBoundingClientRect().top, y, m:null, moved:false};
   card.classList.add('drag'); document.body.classList.add('dragging');
   try { navigator.vibrate && navigator.vibrate(12); } catch (e) {}
   moveDrag(y); requestAnimationFrame(dragLoop);
@@ -825,8 +915,19 @@ function endDrag(ok) {
   skipClick = true; setTimeout(() => { skipClick = false; }, 80);
   const it = S.days[d.di].items[d.ii];
   if (ok && !d.moved && cm) { d.card.style.transform = ''; return; }
-  if (ok && d.moved && d.m != null && it && clockOf(it.t) !== hhmm(d.m)) { it.t = hhmm(d.m); render(); save(); }
-  else render();
+  const t = d.any ? '' : d.m != null ? hhmm(d.m) : null;
+  if (ok && d.moved && it && t != null && (t ? clockOf(it.t) !== t : it.t)) setTime(d.di, d.ii, t); else render();
+}
+/* a new time (or none, for Anytime) for one plan, with a way back */
+function setTime(di, ii, t) {
+  const day = S.days[di], it = day && day.items[ii]; if (!it) return;
+  const old = it.t || '', {date} = day, {n} = it;
+  const put = (from, to) => { const f = d => { const x = d.days.find(q => q.date === date), y = x && x.items.find(q => q.n === n && (q.t || '') === from); if (y) { if (to) y.t = to; else delete y.t; } }; f(S); render(); save(f, true); };
+  put(old, t); buzz(12);
+  const c = ROOT.querySelector('.ti[data-d="' + di + '"][data-i="' + ii + '"]'); if (c) c.classList.add('land');
+  const el = toastEl(); el.innerHTML = '<span>' + (t ? 'Moved to ' + esc(fmtT(t)) : 'Moved to Anytime') + '</span><button class="undo">Undo</button>';
+  el.querySelector('.undo').addEventListener('click', () => { clearTimeout(toastT); el.remove(); put(t, old); });
+  clearTimeout(toastT); toastT = setTimeout(() => el.remove(), 5000);
 }
 function longPress(el, e, fire) {
   const x0 = e.clientX, y0 = e.clientY;
@@ -840,6 +941,8 @@ function longPress(el, e, fire) {
 }
 ROOT.addEventListener('pointerdown', e => {
   if (!S || e.button > 0 || e.target.closest('a,button,.more')) return;
+  const gp = e.target.closest('.grip');
+  if (gp && !drag) { closeMenu(); beginDrag(gp.closest('.ti'), e.clientY); return; }
   const row = e.target.closest('.icard[data-tog]');
   if (row) { longPress(row, e, () => { const [di, ii] = row.dataset.tog.split(':').map(Number); try { navigator.vibrate && navigator.vibrate(12); } catch (er) {} openMenu(row, di, ii); }); return; }
   const card = e.target.closest('.ti.ed');
@@ -931,6 +1034,7 @@ ROOT.addEventListener('click', e => {
     if (tab() !== 'itinerary') { cur = i; location.hash = 'itinerary'; } else go(i, true);
     return;
   }
+  const tt = e.target.closest('[data-tabto]'); if (tt) { location.hash = tt.dataset.tabto; return; }
   const ao = e.target.closest('[data-addown]'); if (ao) { openSheet({kind:ao.dataset.addown, d:0, i:-1}); return; }
   const vw = e.target.closest('[data-view]');
   if (vw) { if (vw.dataset.view !== view) { view = vw.dataset.view; lsSet(VIEWK, view); resetY = true; render(); } return; }
@@ -1011,7 +1115,7 @@ document.addEventListener('click', e => {
   if (e.target.classList.contains('cscrim')) { e.preventDefault(); closeMenu(); return; }
   if (!b) return;
   const {di, ii} = cm; closeMenu();
-  if (b.dataset.cm === 'edit') openSheet({kind:'item', d:di, i:ii}); else deleteItem(di, ii);
+  if (b.dataset.cm === 'edit') openSheet({kind:'item', d:di, i:ii}); else if (b.dataset.cm === 'any') setTime(di, ii, ''); else deleteItem(di, ii);
 }, true);
 ROOT.addEventListener('submit', e => {
   e.preventDefault();
@@ -1043,8 +1147,6 @@ ROOT.addEventListener('change', async e => {
   if (n) { render(); save(); }
 });
 ROOT.addEventListener('input', e => {
-  const kt = sheet && sheet.kind === 'item' && e.target.form && e.target.form.elements.kt;
-  if (kt) { if (e.target.name === 't' && e.target.value) kt.checked = false; if (e.target === kt && kt.checked) e.target.form.elements.t.value = ''; }
   if (!sheet || sheet.kind !== 'trip') return;
   const f = e.target.form, h = ROOT.querySelector('.top h1');
   if (h) h.textContent = f.elements.title.value.trim() || S.title;
