@@ -1,0 +1,16 @@
+<!DOCTYPE html><meta charset="utf-8"><meta name="robots" content="noindex"><title>Phone check</title>
+<style>body{margin:0;background:#888;display:flex;gap:10px;padding:10px}iframe{border:0;width:390px;height:844px;background:#fff}</style>
+<body><script>
+const SETS = {
+  a:[['home'],['home','[data-tripedit]'],['itinerary','[data-tick="0:0"]','[data-tick="0:1"]','.icard[data-tog="0:3"]'],['transport']],
+  b:[['itinerary','[data-additem]'],['stays'],['transport','[data-addown]'],['transport','[data-lt="4"]','[data-book="3"]']],
+  c:[['home'],['itinerary','[data-tick="0:0"]'],['stays'],['transport']],
+  d:[['itinerary','[data-view="slots"]'],['itinerary','.chip:nth-child(3)'],['stays','.acts [data-att]'],['itinerary','[data-dayedit]']]
+};
+const q = new URLSearchParams(location.search), dark = q.get('dark'), w = q.get('w') || 390, set = q.get('s') || 'a';
+SETS[set].forEach(([h, ...acts]) => {
+  const f = document.createElement('iframe'); f.title = h; f.style.width = w + 'px'; if (dark) f.style.colorScheme = 'dark';
+  f.src = './?t=' + Date.now() + '#' + h; document.body.append(f);
+  f.onload = () => acts.forEach((a, i) => setTimeout(() => f.contentDocument.querySelector(a).click(), 900 + i * 500));
+});
+</script>
