@@ -528,6 +528,8 @@ const isPast = l => legEnd(l) < nowLocal();
 const ownActs = (k, i) => '<div class="acts"><button data-edit="' + k + '" data-i="' + i + '">' + I.pen + 'Edit</button><button data-att="' + k + ':' + i + '">' + I.clip + 'Attach</button></div>';
 const nextDay = l => arrD(l) !== l.date ? '<sup>+' + nights(l.date, arrD(l)) + '</sup>' : '';
 const openL = new Set();
+/* where a bus picks you up and drops you off: a tap opens the map, at the group's own pin when there is one */
+const stopRow = (lab, t, pin) => { const u = safeUrl(pin); return t || u ? '<a class="sadr" href="' + esc(u || maps(t.replace(/\s*\n\s*/g, ', '))) + '" target="_blank" rel="noopener">' + I.pin + '<span><small>' + lab + '</small>' + esc(t || 'Open the map') + '</span></a>' : ''; };
 /* one big line per trip: where from, how, where to. Everything else opens with a tap. */
 function legCard(l, i, full) {
   const o = full && openL.has(i), dur = legDur(l), [a, b] = ends(l), fl = l.k === 'flight';
@@ -537,7 +539,7 @@ function legCard(l, i, full) {
   const main = '<div class="ftop"><b>' + esc(wk(l.date) + ' ' + dm(l.date)) + '</b>' + (l.st === 'booked' ? (i === freshLeg ? '<span class="stamp fresh">Booked</span>' : '') : '<span class="stamp todo">To book</span>') + (full ? CHEV : '') + '</div>' +
     '<div class="fr' + (fl ? '' : ' wd') + '">' + end(a, short(l.from), l.dt, '') + '<div class="fline"><i></i>' + (fl ? '<span class="pl">' + ico(l.k) + '</span>' : ico(l.k)) + '<i></i></div>' + end(b, short(l.to), l.at, nextDay(l), 1) + '</div>';
   return '<article class="tk fly' + (i === nextLeg() ? ' nx' : '') + '" id="leg-' + i + '">' + (full ? '<div class="lr" data-lt="' + i + '" role="button" tabindex="0" aria-expanded="' + !!o + '">' + main + '</div>' : main) +
-    (o ? '<div class="lmore">' + info.map(m => '<p class="snote">' + esc(m) + '</p>').join('') + (l.note ? noteBtn('leg', i, l.note, 0, 'note') : '') + docRow('leg', i) + '<div class="acts">' + go2 + (l.st === 'booked' ? '' : '<button data-book="' + i + '">' + I.check + 'Mark booked</button>') + ownActs('leg', i).replace('<div class="acts">', '') + '</div>' : '') + '</article>';
+    (o ? '<div class="lmore">' + info.map(m => '<p class="snote">' + esc(m) + '</p>').join('') + stopRow('Pickup', l.pu, l.pm) + stopRow('Drop-off', l.dr) + (l.note ? noteBtn('leg', i, l.note, 0, 'note') : '') + docRow('leg', i) + '<div class="acts">' + go2 + (l.st === 'booked' ? '' : '<button data-book="' + i + '">' + I.check + 'Mark booked</button>') + ownActs('leg', i).replace('<div class="acts">', '') + '</div>' : '') + '</article>';
 }
 const nextLeg = () => S.legs.findIndex(l => isBig(l) && !isPast(l));
 /* flights and long buses only. Short rides (Grab, taxi) stay in the saved trip but aren't listed. */
@@ -623,12 +625,13 @@ function closeSheet() {
 }
 
 /* ---------- sheets ---------- */
-/* fields: key, label, type, placeholder or options, h = half width, m = under More details */
+/* fields: key, label, type, placeholder or options, h = half width, m = under More details,
+   f = only for flights, g = only for buses and other rides (a box that holds something always shows) */
 const F = {
   item:[['n', 'What', 'text', 'Dinner, boat ride…'], ['t', 'Time', 'time'], ['d', 'Notes', 'textarea', '', 'm'], ['p', 'Place on the map', 'text', '', 'm'], ['u', 'Link', 'url', 'https://', 'm']],
   stay:[['city', 'City', 'text'], ['name', 'Place', 'text'], ['inD', 'Check in', 'date', '', 'h'], ['outD', 'Check out', 'date', '', 'h'], ['inT', 'Check in time', 'text', '14:00', 'hm'], ['outT', 'Check out time', 'text', '11:00', 'hm'], ['addr', 'Address', 'textarea', '', 'm'], ['ref', 'Booking ref', 'text', '', 'm'], ['note', 'Notes', 'textarea', '', 'm']],
   leg:[['k', 'How', 'pick', KINDS], ['from', 'From', 'text', '', 'h'], ['to', 'To', 'text', '', 'h'], ['date', 'Date', 'date'], ['dt', 'Leaves', 'text', '09:35', 'h'], ['at', 'Arrives', 'text', '16:40', 'h'], ['st', 'Status', 'pick', [['todo', 'To book'], ['booked', 'Booked']]],
-    ['fc', 'From airport code', 'text', 'SYD', 'hm'], ['tc', 'To airport code', 'text', 'SGN', 'hm'], ['ad', 'Arrives on another day', 'date', '', 'm'], ['carrier', 'Airline or company', 'text', '', 'hm'], ['no', 'Flight number', 'text', '', 'hm'], ['term', 'Terminal or pickup', 'text', '', 'm'], ['ref', 'Booking ref', 'text', '', 'm'], ['p', 'Place on the map', 'text', '', 'm'], ['u', 'Link', 'url', 'https://', 'm'], ['note', 'Notes', 'textarea', '', 'm']],
+    ['fc', 'From airport code', 'text', 'SYD', 'hm', 'f'], ['tc', 'To airport code', 'text', 'SGN', 'hm', 'f'], ['pu', 'Pickup', 'textarea', '', 'm', 'g'], ['pm', 'Pickup map link', 'url', 'https://', 'm', 'g'], ['dr', 'Drop-off', 'textarea', '', 'm', 'g'], ['ad', 'Arrives on another day', 'date', '', 'm'], ['carrier', 'Airline or company', 'text', '', 'm'], ['no', 'Flight number', 'text', '', 'hm', 'f'], ['term', 'Terminal', 'text', '', 'hm', 'f'], ['ref', 'Booking ref', 'text', '', 'm'], ['p', 'Place on the map', 'text', '', 'm'], ['u', 'Link', 'url', 'https://', 'm'], ['note', 'Notes', 'textarea', '', 'm']],
   day:[['title', 'Title', 'text', 'Beach day'], ['desc', 'Short description', 'text']],
   doc:[['name', 'Name', 'text']],
   trip:[['title', 'Trip name', 'text'], ['start', 'First day', 'date', '', 'h'], ['end', 'Last day', 'date', '', 'h'], ['home', 'Starting from', 'text', 'Sydney']]
@@ -660,7 +663,7 @@ function sheetHtml() {
   const o = target();
   const ttl = kind === 'item' ? (i < 0 ? 'Add to ' : 'Edit ') + wk(S.days[d].date) + ' ' + dm(S.days[d].date) : kind === 'stay' ? (i < 0 ? 'Add a stay' : 'Edit ' + o.city) :
     kind === 'day' ? 'Edit ' + wk(o.date) + ' ' + dm(o.date) : kind === 'trip' ? 'Edit trip' : kind === 'doc' ? 'Rename file' : (i < 0 ? 'Add a flight or bus' : short(o.from) + ' to ' + short(o.to));
-  const field = ([k, lab, type, ph, at]) => {
+  const field = ([k, lab, type, ph, at, only]) => {
     const half = /h/.test(at || '');
     const id = 'f-' + k, v = o[k] ?? '';
     if (kind === 'day' && k === 'title') ph = heading(o);
@@ -670,7 +673,7 @@ function sheetHtml() {
     else if (type === 'pick') return '<div class="fd" role="radiogroup" aria-label="' + esc(lab) + '"><span class="lab">' + esc(lab) + '</span><div class="pick">' + ph.filter(p => k !== 'k' || !SMALL.includes(p[0]) || p[0] === v).map(p => '<label><input type="radio" name="' + k + '" value="' + p[0] + '"' + (p[0] === v ? ' checked' : '') + '><span>' + (k === 'k' ? ico(p[0]) : '') + p[1] + '</span></label>').join('') + '</div></div>';
     else if (type === 'select') ctl = '<select id="' + id + '" name="' + k + '">' + ph.map(p => '<option value="' + p[0] + '"' + (p[0] === v ? ' selected' : '') + '>' + p[1] + '</option>').join('') + '</select>';
     else ctl = '<input id="' + id + '" name="' + k + '" type="' + type + '" value="' + esc(v) + '"' + (ph ? ' placeholder="' + esc(ph) + '"' : '') + '>';
-    return '<div class="fd' + (half ? ' h' : '') + '"><label for="' + id + '">' + esc(lab) + '</label>' + ctl + '</div>';
+    return '<div class="fd' + (half ? ' h' : '') + (only && !v ? ' for-' + only : '') + '"><label for="' + id + '">' + esc(lab) + '</label>' + ctl + '</div>';
   };
   const all = F[kind], under = f => /m/.test(f[4] || '') && !(i >= 0 && f[1] === 'Notes'), main = all.filter(f => !under(f)), rest = all.filter(under);
   const fields = main.map(field).join('') + (rest.length ? '<details class="fd"' + (rest.some(f => o[f[0]]) ? ' open' : '') + '><summary>More details</summary><div class="fg">' + rest.map(field).join('') + '</div></details>' : '');
