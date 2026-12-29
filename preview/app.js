@@ -1063,6 +1063,18 @@ addEventListener('pagehide', () => { if (S) try { sessionStorage.setItem(POSK, J
 
 /* ---------- fitting the phone ---------- */
 const installed = () => navigator.standalone === true || matchMedia('(display-mode:standalone)').matches;
+/* On an iPhone, a home screen app is drawn behind the clock, yet the height the phone reports leaves the clock's strip out,
+   so everything pinned to the bottom ends up that much too high. Only when that is what the numbers show, use the whole screen. */
+const edge = side => { const p = document.createElement('i'); p.style.cssText = 'position:fixed;visibility:hidden;height:0;width:0;padding-top:var(--' + side + ')'; document.body.append(p); const n = parseFloat(getComputedStyle(p).paddingTop) || 0; p.remove(); return n; };
+let fitW = 0;
+function fitScreen() {
+  const h = document.documentElement, turned = fitW !== innerWidth; fitW = innerWidth;
+  const full = (innerWidth > innerHeight ? Math.min : Math.max)(screen.width, screen.height), top = edge('sat'), gap = full - innerHeight;
+  if (navigator.standalone === true && top > 0 && gap >= 0 && gap <= top + edge('sab') + 2) h.style.setProperty('--app', full + 'px');
+  else if (turned) h.style.removeProperty('--app');
+}
+addEventListener('resize', fitScreen); addEventListener('pageshow', fitScreen); document.addEventListener('visibilitychange', fitScreen);
+fitScreen(); [100, 500, 1500].forEach(ms => setTimeout(fitScreen, ms));
 /* the keyboard covers the page instead of resizing it, so forms are fitted to the part that is still in view */
 const vv = window.visualViewport;
 function fitKeyboard() {
