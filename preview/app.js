@@ -433,7 +433,7 @@ function stayCard(s, i) {
   const o = openS.has(i), n = nights(s.inD, s.outD), now = inTrip && s.inD <= today && today < s.outD;
   const tin = fmtT(String(s.inT || '').split('–')[0]), tout = fmtT(String(s.outT || '').split('–').pop());
   return '<article class="tk stay2' + (now ? ' now' : '') + '" id="stay-' + i + '"><div class="lr" data-st="' + i + '" role="button" tabindex="0" aria-expanded="' + o + '">' +
-    '<div class="stop1"><b>' + esc(dm(s.inD)) + WAY + esc(dm(s.outD)) + '</b><span aria-label="' + plur(n, 'night') + '">' + MOON + n + '</span></div>' +
+    '<div class="stop1"><b>' + esc(dm(s.inD)) + WAY + esc(dm(s.outD)) + '</b><span aria-label="' + plur(n, 'night') + '">' + MOON + n + CHEV + '</span></div>' +
     '<h3 class="scity">' + esc(s.city) + '</h3>' + (s.name ? '<div class="snm">' + esc(short(s.name)) + '</div>' : '') + '</div>' +
     (o ? '<div class="lmore">' + (tin || tout ? '<div class="stimes">' + (tin ? '<div><small>Check in</small><b>' + esc(tin) + '</b></div>' : '') + (tout ? '<div><small>Check out</small><b>' + esc(tout) + '</b></div>' : '') + '</div>' : '') +
       (s.addr ? '<a class="sadr" href="' + esc(maps(s.addr)) + '" target="_blank" rel="noopener">' + I.pin + '<span>' + esc(s.addr) + '</span></a>' : '') +
@@ -471,7 +471,7 @@ function legCard(l, i, full) {
   const o = full && openL.has(i), dur = legDur(l), [a, b] = ends(l), fl = l.k === 'flight';
   const end = (c, city, t, x, r) => '<div class="fe' + (r ? ' r' : '') + '"><b>' + esc(c) + '</b>' + (c !== city ? '<span>' + esc(city) + '</span>' : '') + (t ? '<em>' + esc(fmtT(t)) + x + '</em>' : '') + '</div>';
   const info = [[l.carrier, l.no, l.term, dur].filter(Boolean).join(' · '), l.ref ? 'Booking ref ' + l.ref : '', l.note].filter(Boolean);
-  const main = '<div class="ftop"><b>' + esc(wk(l.date) + ' ' + dm(l.date)) + '</b>' + (l.st === 'booked' ? (i === freshLeg ? '<span class="stamp fresh">Booked</span>' : '') : '<span class="stamp todo">To book</span>') + '</div>' +
+  const main = '<div class="ftop"><b>' + esc(wk(l.date) + ' ' + dm(l.date)) + '</b>' + (l.st === 'booked' ? (i === freshLeg ? '<span class="stamp fresh">Booked</span>' : '') : '<span class="stamp todo">To book</span>') + (full ? CHEV : '') + '</div>' +
     '<div class="fr' + (fl ? '' : ' wd') + '">' + end(a, short(l.from), l.dt, '') + '<div class="fline"><i></i>' + (fl ? '<span class="pl">' + ico(l.k) + '</span>' : ico(l.k)) + '<i></i></div>' + end(b, short(l.to), l.at, nextDay(l), 1) + '</div>';
   return '<article class="tk fly' + (i === nextLeg() ? ' nx' : '') + '" id="leg-' + i + '">' + (full ? '<div class="lr" data-lt="' + i + '" role="button" tabindex="0" aria-expanded="' + !!o + '">' + main + '</div>' : main) +
     (o ? '<div class="lmore">' + info.map(m => '<p class="snote">' + esc(m) + '</p>').join('') + docRow('leg', i) + '<div class="acts">' + (l.st === 'booked' ? '' : '<button data-book="' + i + '">' + I.check + 'Mark booked</button>') + ownActs('leg', i).replace('<div class="acts">', '') + '</div>' : '') + '</article>';

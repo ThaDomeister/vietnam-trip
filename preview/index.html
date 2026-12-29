@@ -121,15 +121,15 @@ h2.city{font-size:38px;font-weight:900;line-height:1.05;letter-spacing:-.025em;m
 .dn .tick svg{transform:scale(0)}
 .dn .tick .ok{transform:none}
 .icard{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 14px;align-items:center;min-height:52px;cursor:pointer;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;transition:transform .18s ease,opacity .3s}
-.icard .n{font-size:18px;font-weight:700;line-height:1.3;overflow-wrap:anywhere}
+.icard .n{display:flex;align-items:center;min-height:52px;font-size:18px;font-weight:700;line-height:1.3;overflow-wrap:anywhere}
 .icard .t{font-size:16px;font-weight:700;white-space:nowrap;font-variant-numeric:tabular-nums}
 .icard .t small{font-size:14px;font-weight:500;color:var(--mute);margin-left:2px}
 .dn .icard,.ti.dn .n{opacity:.5}
-.icard .more{grid-column:1/-1;padding-top:2px}
+.icard .more{grid-column:1/-1}
 .icard.press{transform:scale(.98);transition:transform .42s ease}
 .icard.lift{position:relative;z-index:31;margin:-8px;padding:8px;border-radius:14px;background:var(--bg);box-shadow:0 12px 32px rgba(0,0,0,.2)}
-.chev{display:inline-block;width:17px;height:17px;margin-left:6px;vertical-align:-3px;color:var(--mute);transition:transform .2s}
-.xp .chev{transform:rotate(180deg)}
+.chev{flex:none;display:inline-block;width:17px;height:17px;margin-left:6px;vertical-align:-3px;color:var(--mute);transition:transform .2s}
+.xp .chev,[aria-expanded=true] .chev{transform:rotate(180deg)}
 .more p{margin:0;color:var(--mute);font-size:15px;line-height:1.55;white-space:pre-line}
 .emptyd{display:grid;justify-items:center;gap:18px;padding:64px 0 0;text-align:center}
 .emptyd>svg{width:64px;height:64px;color:light-dark(#e0a800,#ffcd00)}
@@ -188,7 +188,8 @@ body.dragging{-webkit-user-select:none;user-select:none}
 .tk{position:relative}
 .fly,.stay2{padding:24px;border-radius:22px;background:var(--card)}
 .fly.nx{background:var(--aibg)}
-.ftop{display:flex;justify-content:space-between;align-items:center;gap:10px;min-height:24px;font-size:15px;color:var(--shu)}
+.ftop b{flex:1}
+.ftop{display:flex;align-items:center;gap:10px;min-height:24px;font-size:15px;color:var(--shu)}
 .nx .ftop{color:var(--ai)}
 .fr{display:grid;grid-template-columns:minmax(0,1fr) 76px minmax(0,1fr);align-items:start;gap:12px;margin-top:18px}
 .fe b{display:block;font-size:34px;font-weight:900;line-height:1;letter-spacing:-.015em}
@@ -207,7 +208,7 @@ body.dragging{-webkit-user-select:none;user-select:none}
 .stay2.now{box-shadow:inset 0 0 0 3px var(--gold)}
 .stop1{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:15px;color:var(--shu)}
 .stop1 span{display:inline-flex;align-items:center;gap:6px;font-weight:700;color:var(--ink)}
-.stop1 span svg{width:16px;height:16px;color:light-dark(#e0a800,#ffcd00)}
+.stop1 span svg:first-child{width:16px;height:16px;color:light-dark(#e0a800,#ffcd00)}
 .scity{margin:16px 0 0;font-size:28px;font-weight:900;line-height:1.1;letter-spacing:-.02em}
 .snm{margin-top:8px;font-size:16px;color:var(--mute)}
 .sadr{display:flex;gap:8px;align-items:flex-start;margin:0 0 12px;font-size:15px;line-height:1.5;color:var(--ai);text-decoration:none}
@@ -375,6 +376,6 @@ details[open]>summary::after{transform:rotate(-135deg)}
 </style></head>
 <body><div id="root"></div>
 <noscript>This trip app needs JavaScript.</noscript>
-<script src="config.js?v=1798504885"></script>
-<script src="app.js?v=1798504885"></script>
+<script src="config.js?v=1798505079"></script>
+<script src="app.js?v=1798505079"></script>
 </body></html>
