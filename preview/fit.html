@@ -1,0 +1,25 @@
+<!DOCTYPE html><meta charset="utf-8"><meta name="robots" content="noindex"><title>Fit check</title>
+<style>body{margin:0;background:#777;display:flex;gap:10px;padding:8px;align-items:flex-start}div{position:relative;overflow:hidden}iframe{border:0;display:block;background:#0f0}b{position:absolute;left:50%;z-index:9;pointer-events:none}.h{bottom:8px;width:134px;height:5px;margin-left:-67px;border-radius:9px;background:#888}.n{top:11px;width:110px;height:32px;margin-left:-55px;border-radius:20px;background:#000}.k{left:0;right:0;bottom:0;background:#c5c8ce}</style><body><script>
+const DAY = '.chip:nth-child(1)', SETS = {
+  /* browser windows: small height, no safe edges */
+  a:[[320,480,0,0,'home'],[320,480,0,0,'itinerary','.scroll'],[360,560,0,0,'transport','.scroll'],[390,664,0,0,'itinerary','[data-view="slots"]','.scroll'],[430,740,0,0,'stays','.scroll']],
+  /* home screen app: full height, notch and home bar */
+  b:[[375,812,50,34,'home'],[393,852,59,34,'itinerary'],[393,852,59,34,'transport','.scroll'],[430,932,59,34,'stays','[data-st="0"]']],
+  /* forms, with and without a keyboard */
+  c:[[320,480,0,0,'transport','[data-addown]'],[393,852,59,34,'transport','[data-lt="5"]','#leg-5 .nt'],[393,852,59,34,'transport','[data-lt="5"]','#leg-5 .nt','.kb336'],[320,480,0,0,'itinerary','[data-additem]','.kb216']],
+  d:[[568,300,0,0,'itinerary'],[844,390,0,21,'home']],
+  e:[[320,480,0,0,'home','[data-tripedit]','[data-logout]'],[393,852,59,34,'home','[data-tripedit]','[data-logout]'],[393,852,59,34,'home','[data-tripedit]','[data-logout]','.kb336'],[375,667,20,0,'itinerary','.chip:nth-child(16)']]
+};
+const q = new URLSearchParams(location.search), dark = q.get('dark');
+SETS[q.get('s') || 'a'].forEach(([w, h, t, b, hash, ...acts]) => {
+  const d = document.createElement('div'), f = document.createElement('iframe'); f.title = hash; f.setAttribute('aria-hidden', 'true');
+  f.style.cssText = 'width:' + w + 'px;height:' + h + 'px' + (dark ? ';color-scheme:dark' : ''); f.src = './?t=' + Date.now() + '#' + hash; d.append(f);
+  if (b) d.insertAdjacentHTML('beforeend', '<b class="h"></b>'); if (t > 40) d.insertAdjacentHTML('beforeend', '<b class="n"></b>'); document.body.append(d);
+  f.onload = () => { const D = f.contentDocument, R = D.documentElement; R.style.setProperty('--sat', t + 'px'); R.style.setProperty('--sab', b + 'px');
+    acts.forEach((a, i) => setTimeout(() => {
+      if (a === '.scroll') { const m = D.querySelector('.slide') || D.querySelector('main'); m.scrollTop = 9999; return; }
+      const k = /^\.kb(\d+)/.exec(a); if (k) { R.classList.add('kb'); R.style.setProperty('--sab', '0px'); R.style.setProperty('--vh', h - k[1] + 'px'); d.insertAdjacentHTML('beforeend', '<b class="k" style="height:' + k[1] + 'px"></b>'); const el = D.activeElement; const bx = el.closest && el.closest('.sbody'); if (bx) el.scrollIntoView({block:'center'}); return; }
+      const e = D.querySelector(a); if (e) e.click(); }, 900 + i * 600));
+    setTimeout(() => { const o = [...D.querySelectorAll('#root *')].filter(e => { const r = e.getBoundingClientRect(); return r.width && (r.right > w + 1 || r.left < -1) && !e.closest('.route,.strip,.car,.swa,.pstack,.deco') }); const nv = D.querySelector('nav.tabs'); console.log('x'); d.title = o.length + ' wide ' + (nv ? Math.round(nv.getBoundingClientRect().bottom) + '/' + h : 'no nav'); document.title += ' | ' + hash + w + ': ' + d.title + (o[0] ? ' ' + o[0].className : ''); }, 3500); };
+});
+</script>

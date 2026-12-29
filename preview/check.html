@@ -1,0 +1,23 @@
+<!DOCTYPE html><meta charset="utf-8"><meta name="robots" content="noindex"><title>Phone check</title>
+<style>body{margin:0;background:#888;display:flex;gap:10px;padding:10px}iframe{border:0;width:390px;height:844px;background:#fff}</style>
+<body><script>
+const SETS = {
+  e:[['^home'],['home'],['^itinerary'],['itinerary']],
+  f:[['^stays'],['stays'],['^transport'],['transport']],
+  t3:[['transport','[data-lt="5"]'],['transport','[data-lt="5"]','#leg-5 .nt'],['stays','[data-st="0"]'],['itinerary','.chip:nth-child(5)','[data-tog="4:2"]','[data-tog="4:2"] .acts [data-edit]']],
+  t1:[['itinerary'],['itinerary','[data-view="slots"]'],['itinerary','.chip:nth-child(16)','.slide:nth-child(16) [data-view="slots"]'],['home']],
+  t2:[['itinerary','.chip:nth-child(16)'],['itinerary','.chip:nth-child(17)'],['itinerary','.chip:nth-child(8)'],['itinerary','.slide:nth-child(4) .trv']],
+  a:[['home'],['itinerary','[data-tick="0:0"]'],['stays'],['transport']],
+  b:[['home','[data-tripedit]'],['itinerary','.icard[data-tog="0:3"]'],['stays','[data-st="0"]'],['transport','[data-lt="0"]']],
+  c:[['itinerary','[data-additem]'],['stays','[data-addown]'],['transport','[data-addown]'],['itinerary','[data-view="slots"]']],
+  d:[['home','.scroll'],['itinerary','.chip:nth-child(3)'],['itinerary','[data-tick="0:0"]','[data-tick="0:1"]','[data-tick="0:2"]','[data-tick="0:3"]'],['transport','.scroll']]
+};
+localStorage.setItem('preview-view', '"ov"');
+const q = new URLSearchParams(location.search), dark = q.get('dark'), w = q.get('w') || 390, set = q.get('s') || 'a';
+if (set[0] === 'L') { document.body.innerHTML = '<iframe aria-hidden="true" style="width:' + (q.get('w') || 1400) + 'px;color-scheme:' + (dark ? 'dark' : 'normal') + '" src="./?t=' + Date.now() + '#' + set.slice(1) + '"></iframe>'; }
+else SETS[set].forEach(([h, ...acts]) => {
+  const f = document.createElement('iframe'); f.title = h; f.setAttribute('aria-hidden', 'true'); f.style.width = w + 'px'; if (dark) f.style.colorScheme = 'dark';
+  f.src = (h[0] === '^' ? 'old/' : './') + '?t=' + Date.now() + '#' + h.replace('^', ''); document.body.append(f);
+  f.onload = () => acts.forEach((a, i) => setTimeout(() => { const D = f.contentDocument; if (!D.querySelector(a) && a !== '.scroll') return; if (a === '.scroll') D.querySelector('main').scrollTop = 420; else D.querySelector(a).click(); }, 900 + i * 500));
+});
+</script>
