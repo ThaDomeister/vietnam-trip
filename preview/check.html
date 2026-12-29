@@ -8,9 +8,9 @@ const SETS = {
   d:[['home','.scroll'],['itinerary','.chip:nth-child(3)'],['itinerary','[data-tick="0:0"]','[data-tick="0:1"]','[data-tick="0:2"]','[data-tick="0:3"]'],['transport','.scroll']]
 };
 const q = new URLSearchParams(location.search), dark = q.get('dark'), w = q.get('w') || 390, set = q.get('s') || 'a';
-if (set[0] === 'L') { document.body.innerHTML = '<iframe style="width:1400px" src="./?t=' + Date.now() + '#' + set.slice(1) + '"></iframe>'; }
+if (set[0] === 'L') { document.body.innerHTML = '<iframe aria-hidden="true" style="width:1400px" src="./?t=' + Date.now() + '#' + set.slice(1) + '"></iframe>'; }
 else SETS[set].forEach(([h, ...acts]) => {
-  const f = document.createElement('iframe'); f.title = h; f.style.width = w + 'px'; if (dark) f.style.colorScheme = 'dark';
+  const f = document.createElement('iframe'); f.title = h; f.setAttribute('aria-hidden', 'true'); f.style.width = w + 'px'; if (dark) f.style.colorScheme = 'dark';
   f.src = './?t=' + Date.now() + '#' + h; document.body.append(f);
   f.onload = () => acts.forEach((a, i) => setTimeout(() => { const D = f.contentDocument; if (a === '.scroll') D.querySelector('main').scrollTop = 420; else D.querySelector(a).click(); }, 900 + i * 500));
 });
