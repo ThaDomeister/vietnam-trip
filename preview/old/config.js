@@ -1,4 +1,5 @@
 (() => { const q = new URLSearchParams(location.search).get('now'); if (!q) return; const R = Date, off = +new R(q) - R.now(); window.Date = class extends R { constructor(...a) { if (a.length) super(...a); else super(R.now() + off); } static now() { return R.now() + off; } }; })();
+(() => { const q = new URLSearchParams(location.search).get('now'); if (!q) return; const R = Date, off = +new R(q) - R.now(); window.Date = class extends R { constructor(...a) { if (a.length) super(...a); else super(R.now() + off); } static now() { return R.now() + off; } }; })();
 // Design preview only: a made-up trip held in memory. Nothing here reaches the database.
 window.TRIP_CONFIG = {supabaseUrl:'https://preview.invalid', supabaseAnonKey:'preview', timeZone:'Asia/Ho_Chi_Minh'};
 localStorage.setItem('preview-code', 'preview');
