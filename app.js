@@ -264,7 +264,7 @@ const subTitle = d => d.desc || '';
 const ends = l => l.k === 'flight' ? [l.fc || short(l.from), l.tc || short(l.to)] : [short(l.from), short(l.to)];
 const WAY = '<svg class="way" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-label="to"><path d="M4 12h15M13 6l6 6-6 6"/></svg>';
 const travelLinks = d => S.legs.map((l, i) => [l, i]).filter(([l]) => l.date === d.date && isBig(l))
-  .map(([l, i]) => { const [a, b] = ends(l), t = l.dt || l.at; return '<a class="trv" href="#transport" data-leg="' + i + '">' + ico(l.k) + '<span>' + esc(a) + WAY + esc(b) + '</span>' + (t ? '<b>' + esc(fmtT(t)) + '</b>' : '') + '</a>'; }).join('');
+  .map(([l, i]) => { const [a, b] = ends(l), t = l.dt; return '<a class="trv" href="#transport" data-leg="' + i + '">' + ico(l.k) + '<span>' + esc(a) + WAY + esc(b) + '</span>' + (t ? '<b>' + esc(fmtT(t)) + '</b>' : '') + '</a>'; }).join('');
 const opened = new Set();
 const okey = (di, ii) => di + ':' + ii;
 const CHEV = '<svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
