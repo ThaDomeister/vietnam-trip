@@ -228,7 +228,7 @@ let trainShown = false;
 function placeTrain() {
   const r = ROOT.querySelector('.route'), tr = r && r.querySelector('.rtrain'), fill = r && r.querySelector('.rfill');
   if (!tr) return;
-  const stops = [...r.querySelectorAll('.stop')], xs = stops.map(s => s.offsetLeft + s.querySelector('i').offsetLeft + 10);
+  const stops = [...r.querySelectorAll('.stop')], xs = stops.map(s => s.offsetLeft + s.querySelector('i').offsetLeft + 8);
   const ms = s => Date.parse(s + 'Z'), now = ms(nowLocal());
   const tm = (v, pick, def) => { const p = String(v || '').split('–'); return clockOf(pick === 'last' ? p[p.length - 1] : p[0]) || def; };
   const fl = S.legs.filter(l => l.k === 'flight');
@@ -241,9 +241,9 @@ function placeTrain() {
   let x = xs[0];
   if (now >= M[M.length - 1][0]) x = M[M.length - 1][1];
   else for (let k = 0; k < M.length - 1; k++) { if (now >= M[k][0] && now < M[k + 1][0]) { const f = (now - M[k][0]) / ((M[k + 1][0] - M[k][0]) || 1); x = M[k][1] + (M[k + 1][1] - M[k][1]) * f; break; } }
-  const go = () => { tr.style.transform = 'translateX(' + (x - 62) + 'px)'; fill.style.width = Math.max(0, x - xs[0]) + 'px'; };
+  const go = () => { tr.style.transform = 'translateX(' + (x - 48) + 'px)'; fill.style.width = Math.max(0, x - xs[0]) + 'px'; };
   fill.style.left = xs[0] + 'px';
-  if (!trainShown && !calm()) { trainShown = true; tr.style.transform = 'translateX(' + (xs[0] - 180) + 'px)'; fill.style.width = '0px'; requestAnimationFrame(() => requestAnimationFrame(() => { r.classList.add('anim'); go(); })); }
+  if (!trainShown && !calm()) { trainShown = true; tr.style.transform = 'translateX(' + (xs[0] - 150) + 'px)'; fill.style.width = '0px'; requestAnimationFrame(() => requestAnimationFrame(() => { r.classList.add('anim'); go(); })); }
   else { trainShown = true; go(); }
   r.scrollLeft = now <= M[0][0] ? 0 : Math.max(0, x - r.clientWidth / 2);
 }
