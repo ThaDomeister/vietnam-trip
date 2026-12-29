@@ -338,10 +338,10 @@ function ovRow(it, di, ii) {
 const byTime = d => travel(d).map(t => ({t, ii:-1, m:t.m})).concat(d.items.map((it, ii) => ({it, ii, m:(atMin(it.t) || {}).m})).filter(e => !dupLeg(d, e.it)))
   .sort((x, y) => (x.m ?? (x.t ? -1 : 9999)) - (y.m ?? (y.t ? -1 : 9999)) || x.ii - y.ii);
 const travelRow = t => '<li class="ov2 tr"><a class="tri" href="#transport" data-leg="' + t.i + '" tabindex="-1" aria-hidden="true">' + ico(t.l.k) + '</a>' + travelBlock(t, t.a != null ? Math.round(64 + Math.min(44, (t.b - t.a) / 60 * 5)) : 0) + '</a></li>';
-const ADDB = '<button class="addb" data-additem>' + I.plus + 'Add</button>';
+const FAB = '<div class="fabw"><button class="fab" data-additem aria-label="Add a plan to this day">' + I.plus + '</button></div>';
 function dayBody(d, di) {
-  if (!planned(d)) return '<div class="emptyd">' + PI.sun + '<b>Free day</b><button class="cta" data-additem>' + I.plus + 'Add a plan</button></div>';
-  return (view === 'slots' ? timeline(d, di) : '<ul class="rail">' + byTime(d).map(e => e.t ? travelRow(e.t) : ovRow(e.it, di, e.ii)).join('') + '</ul>') + ADDB;
+  if (!planned(d)) return '<div class="emptyd">' + PI.sun + '<b>Free day</b></div>';
+  return (view === 'slots' ? timeline(d, di) : '<ul class="rail">' + byTime(d).map(e => e.t ? travelRow(e.t) : ovRow(e.it, di, e.ii)).join('') + '</ul>');
 }
 function daySlide(di) {
   const d = S.days[di], v = view === 'slots', sub = subTitle(d);
@@ -588,7 +588,7 @@ function render() {
   const om = ROOT.querySelector('main'), keepM = om && lastTab === tab() ? om.scrollTop : 0;
   const t = tab(), c0 = carEl(), keepY = !resetY && c0 && c0.children[cur] ? c0.children[cur].scrollTop : 0; resetY = false;
   ROOT.className = 'v-' + t + (t === 'itinerary' ? ' one' : '');
-  ROOT.innerHTML = '<main' + (lastTab === t ? '' : ' class="enter"') + '>' + (t === 'home' ? home() : t === 'stays' ? stays() : t === 'transport' ? transport() : itinerary()) + '</main>' +
+  ROOT.innerHTML = '<main' + (lastTab === t ? '' : ' class="enter"') + '>' + (t === 'home' ? home() : t === 'stays' ? stays() : t === 'transport' ? transport() : itinerary()) + '</main>' + (t === 'itinerary' && S.days.length ? FAB : '') +
     '<nav class="tabs"><div class="in">' + TABS.map(x => '<a href="#' + x[0] + '"' + (x[0] === t ? ' class="on" aria-current="page"' : '') + '><i>' + x[2] + '</i><span>' + esc(x[1]) + '</span></a>').join('') + '</div></nav>' +
     '<div id="sh"></div><div id="vw"></div><input type="file" id="upf" accept="image/*,application/pdf" multiple hidden><input type="file" id="upph" accept="image/*" multiple hidden>';
   if (t === 'home') {
@@ -1069,8 +1069,10 @@ const edge = side => { const p = document.createElement('i'); p.style.cssText = 
 let fitW = 0;
 function fitScreen() {
   const h = document.documentElement, turned = fitW !== innerWidth; fitW = innerWidth;
+  const app = navigator.standalone === true && edge('sat') > 0;
+  h.classList.toggle('app', app); if (app) h.style.setProperty('--veil', edge('sat') > 40 ? '36px' : '16px'); else h.style.removeProperty('--veil');
   const full = (innerWidth > innerHeight ? Math.min : Math.max)(screen.width, screen.height), top = edge('sat'), gap = full - innerHeight;
-  if (navigator.standalone === true && top > 0 && gap >= 0 && gap <= top + edge('sab') + 2) h.style.setProperty('--app', full + 'px');
+  if (app && gap >= 0 && gap <= top + edge('sab') + 2) h.style.setProperty('--app', full + 'px');
   else if (turned) h.style.removeProperty('--app');
 }
 addEventListener('resize', fitScreen); addEventListener('pageshow', fitScreen); document.addEventListener('visibilitychange', fitScreen);
