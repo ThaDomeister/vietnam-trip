@@ -888,7 +888,7 @@ function moveDrag(y) {
   if (!drag.moved && Math.abs(y - drag.y0) > 6) { drag.moved = true; if (cm) { const c = cm; cm = null; c.m.remove(); c.scrim.remove(); c.el.classList.remove('lift'); } }
   drag.y = y;
   drag.card.style.transform = 'translateY(' + (y - drag.y0 + drag.slide.scrollTop - drag.s0) + 'px)';
-  /* above the hours is Anytime, below it the card takes the time its top edge is on */
+  /* above the hours is Anytime, below it a timed card takes the time its top edge is on, an untimed one the time under the finger */
   drag.any = y < drag.tl.getBoundingClientRect().top - 4; drag.m = drag.any ? null : minuteAt(y - drag.off);
   drag.zone.classList.toggle('over', drag.moved && drag.any);
   drag.tl.querySelectorAll('.hr').forEach(rw => rw.classList.toggle('over', drag.moved && !drag.any && drag.m >= +rw.dataset.h * 60 && drag.m < (+rw.dataset.h + +rw.dataset.n) * 60));
@@ -904,7 +904,7 @@ function dragLoop() {
 function beginDrag(card, y) {
   const slide = card.closest('.slide'), tl = slide && slide.querySelector('.tl'), zone = slide && slide.querySelector('.anyt');
   if (!tl || !zone) return;
-  drag = {card, slide, tl, zone, any:false, di:+card.dataset.d, ii:+card.dataset.i, y0:y, s0:slide.scrollTop, off:y - card.getBoundingClientRect().top, y, m:null, moved:false};
+  drag = {card, slide, tl, zone, any:false, di:+card.dataset.d, ii:+card.dataset.i, y0:y, s0:slide.scrollTop, off:card.closest('.anyt') ? 0 : y - card.getBoundingClientRect().top, y, m:null, moved:false};
   card.classList.add('drag'); document.body.classList.add('dragging');
   try { navigator.vibrate && navigator.vibrate(12); } catch (e) {}
   moveDrag(y); requestAnimationFrame(dragLoop);
