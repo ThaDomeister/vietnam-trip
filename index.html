@@ -107,10 +107,21 @@ h2.pg{font-size:26px;font-weight:800;line-height:1.2;letter-spacing:-.015em;marg
 .kick span{flex:1}
 h2.city{font-size:26px;font-weight:800;line-height:1.2;letter-spacing:-.015em;margin:2px 0 0;text-wrap:balance}
 .st2{margin:4px 0 0;font-size:14px;color:var(--mute)}
-.trv{display:flex;align-items:center;gap:10px;margin-top:16px;min-height:48px;padding:0 16px;border-radius:12px;background:var(--aibg);color:var(--ai);font-size:15px;font-weight:600;text-decoration:none}
-.trv>svg{flex:none;width:18px;height:18px}
-.trv span{flex:1}
-.trv b{flex:none;font-size:14px;font-weight:600}
+/* a flight or bus: one blue block from leaving to landing */
+.trv{position:relative;display:flex;flex-direction:column;justify-content:center;gap:8px;min-height:40px;padding:11px 14px;border-radius:12px;background:var(--aibg);color:var(--ink);font-size:14px;line-height:1.4;text-decoration:none}
+.trv.sp{justify-content:space-between}
+.trv.sp::before{content:"";position:absolute;left:85px;top:21px;bottom:21px;width:2px;background:var(--ai);opacity:.35}
+.te{position:relative;display:grid;grid-template-columns:58px 8px minmax(0,1fr) auto;gap:0 10px;align-items:center}
+.te i{width:8px;height:8px;border-radius:50%;background:var(--ai)}
+.te .tm{font-weight:600;white-space:nowrap;font-variant-numeric:tabular-nums}
+.te .tm small{font-size:12px;font-weight:500;color:var(--mute);margin-left:2px}
+.te .pl2{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px;color:var(--mute)}
+.te b,.trv .one{font-size:14px;font-weight:700;color:var(--ink)}
+.te b{margin-right:3px}
+.te em{font-style:normal;font-size:12px;font-weight:600;color:var(--ai)}
+.tri{position:relative;z-index:1;display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:var(--aibg);color:var(--ai)}
+.tri svg{width:18px;height:18px}
+.mini .tr i{color:var(--ai)}
 .rail{list-style:none;margin:24px 0 0;padding:0}
 .ov2{position:relative;display:grid;grid-template-columns:40px minmax(0,1fr);gap:0 14px;align-items:start;padding-bottom:20px}
 .ov2:last-child{padding-bottom:0}
@@ -142,6 +153,11 @@ h2.city{font-size:26px;font-weight:800;line-height:1.2;letter-spacing:-.015em;ma
 .hr{display:grid;grid-template-columns:48px minmax(0,1fr);min-height:42px}
 .hr.e{min-height:28px}
 .hl{font-size:12px;color:var(--mute);line-height:1;transform:translateY(-6px);white-space:nowrap;font-variant-numeric:tabular-nums}
+.hls{display:flex;flex-direction:column}
+.hls .hl{flex:1}
+.hr.ms .trv{flex:1}
+.hr.ms .hc{display:flex;flex-direction:column}
+.nowin{position:absolute;left:0;right:0;height:2px;background:var(--shu)}
 .hc{border-top:1px solid var(--line);padding:6px 0 8px;display:grid;gap:6px;align-content:start}
 .ti{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 8px;align-items:center;background:var(--card);border-left:3px solid var(--shu);border-radius:4px 12px 12px 4px;padding:8px 12px;cursor:pointer;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;transition:transform .18s ease,box-shadow .18s ease}
 .ti.ap{border-left-style:dashed}
@@ -376,6 +392,6 @@ body{background:light-dark(#ebe8e4,#08090a)}
 </style></head>
 <body><div id="root"></div>
 <noscript>This trip app needs JavaScript.</noscript>
-<script src="config.js?v=10"></script>
-<script src="app.js?v=10"></script>
+<script src="config.js?v=11"></script>
+<script src="app.js?v=11"></script>
 </body></html>

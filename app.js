@@ -146,9 +146,10 @@ const lsSet = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } ca
 const plur = (n, w) => n + ' ' + w + (n === 1 ? '' : 's');
 const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 const buzz = n => { try { navigator.vibrate && navigator.vibrate(n); } catch (e) {} };
-const planned = d => d.items.length > 0;
-const doneN = d => d.items.filter(it => it.done).length;
-const dayDone = d => planned(d) && doneN(d) === d.items.length;
+/* a plan typed in by hand for a flight or bus that Transport already has is hidden, so each trip shows once */
+const vis = d => d.items.filter(it => !dupLeg(d, it));
+const planned = d => vis(d).length > 0 || travel(d).length > 0;
+const dayDone = d => { const v = vis(d); return v.length > 0 && v.every(it => it.done); };
 function burst(el) {
   if (!el || calm()) return;
   const r = el.getBoundingClientRect(), b = document.createElement('div'), C = ['#ffcd00', '#c8201a', '#1f4fa8', '#ffcd00', '#12a150'];
@@ -263,8 +264,42 @@ const heading = d => { const t = d.title || '', st = stayOn(d.date); return /→
 const subTitle = d => d.desc || '';
 const ends = l => l.k === 'flight' ? [l.fc || short(l.from), l.tc || short(l.to)] : [short(l.from), short(l.to)];
 const WAY = '<svg class="way" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-label="to"><path d="M4 12h15M13 6l6 6-6 6"/></svg>';
-const travelLinks = d => S.legs.map((l, i) => [l, i]).filter(([l]) => l.date === d.date && isBig(l))
-  .map(([l, i]) => { const [a, b] = ends(l), t = l.dt; return '<a class="trv" href="#transport" data-leg="' + i + '">' + ico(l.k) + '<span>' + esc(a) + WAY + esc(b) + '</span>' + (t ? '<b>' + esc(fmtT(t)) + '</b>' : '') + '</a>'; }).join('');
+/* Transport is the one source for flights and buses. Each one takes its own time in the itinerary, from leaving to landing,
+   on both days when it runs past midnight. Times are local at each end. */
+const arrD = l => {
+  if (l.ad) return l.ad;
+  const a = mins(l.dt), b = mins(l.at);
+  return a != null && b != null && b - (TZ[l.tc] ?? 7) * 60 <= a - (TZ[l.fc] ?? 7) * 60 ? addDays(l.date, 1) : l.date;
+};
+const travel = d => S.legs.map((l, i) => {
+  if (!isBig(l)) return null;
+  const end = arrD(l), out = l.date === d.date, inn = end === d.date;
+  if (!out && !inn) return null;
+  const a = mins(l.dt), b = mins(l.at), t = {l, i, a:null, b:null, m:null};
+  if (out && inn) { t.m = a ?? b; if (a != null && b > a) { t.a = a; t.b = b; } }
+  else if (out) { t.m = a; if (a != null) { t.a = a; t.b = 1440; } }
+  else { t.m = 0; if (b) { t.a = 0; t.b = b; } else if (b == null) t.m = null; }
+  return t;
+}).filter(Boolean);
+/* certain matches only: same day, same clock time, the right kind of word, and the right place */
+const DEPW = /\b(fly|flight|depart|leave|take.?off|pick.?up|bus|train|board)/i, ARRW = /\b(land|arrive|arrival|touch.?down|back in|get to|get in)/i;
+const names = (n, c, code) => { const x = n.toLowerCase(), y = short(c).toLowerCase(); return (y && x.includes(y)) || !!(code && new RegExp('\\b' + code.replace(/\W/g, '') + '\\b', 'i').test(n)); };
+function dupEnd(d, it, l) {
+  const t = clockOf(it.t), n = it.n || '';
+  if (!t || !isBig(l) || /check.?in/i.test(n)) return '';
+  if (l.date === d.date && t === clockOf(l.dt) && DEPW.test(n) && (names(n, l.to, l.tc) || names(n, l.from, l.fc))) return 'dep';
+  if (arrD(l) === d.date && t === clockOf(l.at) && ARRW.test(n) && names(n, l.to, l.tc)) return 'arr';
+  return '';
+}
+const dupLeg = (d, it) => S.legs.some(l => dupEnd(d, it, l));
+const twins = l => S.days.flatMap(day => day.items.map(it => ({day, it, end:dupEnd(day, it, l)})).filter(x => x.end));
+function travelBlock(t, h) {
+  const {l} = t, [a, b] = ends(l), fl = l.k === 'flight', end = arrD(l), over = end !== l.date;
+  const row = (c, city, time, day) => '<span class="te"><span class="tm">' + (time ? tParts(time) : '') + '</span><i></i><span class="pl2"><b>' + esc(c) + '</b>' + (c !== city ? ' ' + esc(city) : '') + '</span>' + (day ? '<em>' + esc(wk(day)) + '</em>' : '') + '</span>';
+  const timed = l.dt || l.at;
+  return '<a class="trv' + (timed ? ' sp' : '') + '" href="#transport" data-leg="' + t.i + '"' + (h ? ' style="min-height:' + h + 'px"' : '') + ' aria-label="' + esc((fl ? 'Flight ' : 'Trip ') + a + ' to ' + b + (l.dt ? ', leaves ' + fmtT(l.dt) : '') + (l.at ? ', arrives ' + fmtT(l.at) : '')) + '">' +
+    (timed ? row(a, short(l.from), l.dt, over && l.date) + row(b, short(l.to), l.at, over && end) : '<b class="one">' + esc(a) + WAY + esc(b) + '</b>');
+}
 const opened = new Set();
 const okey = (di, ii) => di + ':' + ii;
 const CHEV = '<svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
@@ -282,18 +317,21 @@ function ovRow(it, di, ii) {
   return '<li class="ov2' + (it.done ? ' dn' : '') + '"><button class="tick" data-tick="' + k + '" aria-pressed="' + !!it.done + '" aria-label="Done: ' + esc(it.n) + '"><i>' + planIcon(it) + I.check.replace('<svg', '<svg class="ok"') + '</i></button>' +
     '<div class="icard' + (o ? ' xp' : '') + '" data-tog="' + k + '" role="button" tabindex="0" aria-expanded="' + o + '"><span class="n">' + esc(it.n) + (hasMore(it) ? CHEV : '') + '</span>' + (it.t ? '<span class="t">' + tParts(it.t) + '</span>' : '') + (o ? more(it, di, ii) : '') + '</div></li>';
 }
-const byTime = d => d.items.map((it, ii) => ({it, ii, m:mins(it.t) ?? (atMin(it.t) || {}).m})).sort((x, y) => (x.m ?? 9999) - (y.m ?? 9999) || x.ii - y.ii);
+/* the day in order: travel and plans together, travel first when both start at once or it has no time yet */
+const byTime = d => travel(d).map(t => ({t, ii:-1, m:t.m})).concat(d.items.map((it, ii) => ({it, ii, m:(atMin(it.t) || {}).m})).filter(e => !dupLeg(d, e.it)))
+  .sort((x, y) => (x.m ?? (x.t ? -1 : 9999)) - (y.m ?? (y.t ? -1 : 9999)) || x.ii - y.ii);
+const travelRow = t => '<li class="ov2 tr"><a class="tri" href="#transport" data-leg="' + t.i + '" tabindex="-1" aria-hidden="true">' + ico(t.l.k) + '</a>' + travelBlock(t, t.a != null ? Math.round(64 + Math.min(44, (t.b - t.a) / 60 * 5)) : 0) + '</a></li>';
 const ADDB = '<button class="addb" data-additem>' + I.plus + 'Add</button>';
 function dayBody(d, di) {
   if (!planned(d)) return '<div class="emptyd">' + PI.sun + '<b>Free day</b><button class="cta" data-additem>' + I.plus + 'Add a plan</button></div>';
-  return (view === 'slots' ? timeline(d, di) : '<ul class="rail">' + byTime(d).map(e => ovRow(e.it, di, e.ii)).join('') + '</ul>') + ADDB;
+  return (view === 'slots' ? timeline(d, di) : '<ul class="rail">' + byTime(d).map(e => e.t ? travelRow(e.t) : ovRow(e.it, di, e.ii)).join('') + '</ul>') + ADDB;
 }
 function daySlide(di) {
   const d = S.days[di], v = view === 'slots', sub = subTitle(d);
   return '<section class="slide' + (d.date === today ? ' today' : '') + '" data-di="' + di + '"><div class="wrap"><header>' +
     '<div class="kick"><span>' + esc(wk(d.date) + ' ' + dm(d.date)) + '</span>' + (planned(d) ? '<button class="rpen" data-view="' + (v ? 'ov' : 'slots') + '" aria-label="' + (v ? 'Show as a list' : 'Show by the hour') + '">' + (v ? LISTI : CLOCKI) + '</button>' : '') +
     '<button class="rpen" data-dayedit="' + di + '" aria-label="Edit the title of this day">' + I.pen + '</button></div>' +
-    '<h2 class="city">' + esc(heading(d)) + '</h2>' + (sub ? '<p class="st2">' + esc(sub) + '</p>' : '') + travelLinks(d) + '</header>' +
+    '<h2 class="city">' + esc(heading(d)) + '</h2>' + (sub ? '<p class="st2">' + esc(sub) + '</p>' : '') + '</header>' +
     '<div class="db">' + dayBody(d, di) + '</div></div></section>';
 }
 const CLOCKI = svg('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/>'), LISTI = svg('<path d="M8 6h12M8 12h12M8 18h12M3.5 6h.01M3.5 12h.01M3.5 18h.01"/>');
@@ -305,22 +343,31 @@ function tlCard(it, di, ii, a) {
   return '<div class="ti' + (a.ex ? '' : ' ap') + (it.done ? ' dn' : '') + ' ed' + (o ? ' xp' : '') + '" data-tog="' + okey(di, ii) + '" data-d="' + di + '" data-i="' + ii + '" role="button" tabindex="0" aria-expanded="' + o + '"><div><span class="tt">' + esc(a.ex ? fmtT(it.t) : it.t) + '</span><span class="n">' + esc(it.n) + '</span></div>' + CHEV + (o ? more(it, di, ii) : '') + '</div>';
 }
 function timeline(d, di) {
-  const ent = d.items.map((it, ii) => ({it, ii, a:atMin(it.t)}));
-  const any = ent.filter(e => !e.a), timed = ent.filter(e => e.a).sort((x, y) => x.a.m - y.a.m || x.ii - y.ii);
+  const all = byTime(d), ent = all.map(e => e.t ? {t:e.t, m:e.m} : {it:e.it, ii:e.ii, a:atMin(e.it.t), m:e.m});
+  const any = ent.filter(e => e.m == null), timed = ent.filter(e => e.m != null);
+  const lastHr = e => e.t && e.t.a != null ? Math.floor((e.t.b - 1) / 60) : Math.floor(e.m / 60);
   let h0 = 7, h1 = 22;
-  timed.forEach(e => { const hr = Math.floor(e.a.m / 60); h0 = Math.min(h0, hr); h1 = Math.max(h1, hr); });
-  const nowM = d.date === today ? mins(nowLocal().slice(11)) : null;
+  timed.forEach(e => { h0 = Math.min(h0, Math.floor(e.m / 60)); h1 = Math.max(h1, lastHr(e)); });
+  const nowM = d.date === today ? mins(nowLocal().slice(11)) : null, NOW = '<div class="nowln"><span>Now</span></div>';
   let rows = '';
   for (let hr = h0; hr <= h1; hr++) {
-    let inner = '', placed = nowM == null || Math.floor(nowM / 60) !== hr;
-    timed.filter(e => Math.floor(e.a.m / 60) === hr).forEach(e => {
-      if (!placed && e.a.m > nowM) { inner += '<div class="nowln"><span>Now</span></div>'; placed = true; }
-      inner += tlCard(e.it, di, e.ii, e.a);
+    /* a trip that runs for hours joins its hours into one row that it fills */
+    let to = hr;
+    for (let q = hr; q <= to; q++) timed.forEach(e => { if (Math.floor(e.m / 60) === q) to = Math.max(to, lastHr(e)); });
+    let inner = '', placed = nowM == null || nowM < hr * 60 || nowM >= (to + 1) * 60;
+    timed.filter(e => e.m >= hr * 60 && e.m < (to + 1) * 60).forEach(e => {
+      if (!placed && e.m > nowM) { inner += NOW; placed = true; }
+      if (!e.t) { inner += tlCard(e.it, di, e.ii, e.a); return; }
+      const t = e.t, on = !placed && t.a != null && nowM >= t.a && nowM < t.b;
+      if (on) placed = true;
+      inner += travelBlock(t, t.a != null ? Math.round(Math.max(60, (t.b - t.a) / 60 * 28)) : 0) + (on ? '<span class="nowin" style="top:' + Math.round((nowM - t.a) / (t.b - t.a) * 100) + '%"></span>' : '') + '</a>';
     });
-    if (!placed) inner += '<div class="nowln"><span>Now</span></div>';
-    rows += '<div class="hr' + (inner ? '' : ' e') + '" data-h="' + hr + '"><span class="hl">' + hrLab(hr) + '</span><div class="hc">' + inner + '</div></div>';
+    if (!placed) inner += NOW;
+    let labs = ''; for (let q = hr; q <= to; q++) labs += '<span class="hl">' + hrLab(q) + '</span>';
+    rows += '<div class="hr' + (inner ? '' : ' e') + (to > hr ? ' ms' : '') + '" data-h="' + hr + '" data-n="' + (to - hr + 1) + '"><div class="hls">' + labs + '</div><div class="hc">' + inner + '</div></div>';
+    hr = to;
   }
-  return (any.length ? '<div class="anyt"><b>Anytime</b>' + any.map(e => tlCard(e.it, di, e.ii, {ex:true})).join('') + '</div>' : '') + '<div class="tl">' + rows + '</div>';
+  return (any.length ? '<div class="anyt"><b>Anytime</b>' + any.map(e => e.t ? travelBlock(e.t) + '</a>' : tlCard(e.it, di, e.ii, {ex:true})).join('') + '</div>' : '') + '<div class="tl">' + rows + '</div>';
 }
 function itinerary() {
   if (!S.days.length) return '<div class="wrap"><div class="emptyd"><b>No days yet</b></div></div>';
@@ -372,7 +419,7 @@ function home() {
   if (S.days.length) {
     const ti = S.days.findIndex(d => d.date === today), gi = inTrip && ti >= 0 ? ti : today < first ? 0 : S.days.length - 1, d = S.days[gi], shown = byTime(d).slice(0, 4);
     plan = sec(inTrip ? 'Today' : today < first ? 'First day' : 'Last day', '<div class="hcard hday" data-go="' + esc(d.date) + '" role="button" tabindex="0"><h2 class="hcity">' + esc(heading(d)) + '</h2>' +
-      (shown.length ? '<ul class="mini">' + shown.map(({it}) => '<li' + (it.done ? ' class="dn"' : '') + '><i>' + planIcon(it) + '</i><span>' + esc(it.n) + '</span>' + (it.t ? '<span class="t">' + tParts(it.t) + '</span>' : '') + '</li>').join('') + '</ul>' : '') + '</div>');
+      (shown.length ? '<ul class="mini">' + shown.map(({it, t}) => t ? '<li class="tr"><i>' + ico(t.l.k) + '</i><span>' + esc(ends(t.l)[0]) + WAY + esc(ends(t.l)[1]) + '</span>' + (t.l.date === d.date && t.l.dt ? '<span class="t">' + tParts(t.l.dt) + '</span>' : t.l.at ? '<span class="t">' + tParts(t.l.at) + '</span>' : '') + '</li>' : '<li' + (it.done ? ' class="dn"' : '') + '><i>' + planIcon(it) + '</i><span>' + esc(it.n) + '</span>' + (it.t ? '<span class="t">' + tParts(it.t) + '</span>' : '') + '</li>').join('') + '</ul>' : '') + '</div>');
   }
   const nl = nextLeg(), l = nl >= 0 ? S.legs[nl] : null;
   const legHtml = l ? sec(l.k === 'flight' ? 'Next flight' : 'Next ride', '<div class="hcard" data-leg="' + nl + '" role="button" tabindex="0">' + legCard(l, nl) + '</div>') : '';
@@ -447,7 +494,7 @@ const TZ = {SYD:11, WSI:11, MEL:11, BNE:10, SGN:7, DAD:7, HAN:7, CXR:7, PQC:7, H
 function legDur(l) {
   const a = mins(l.dt), b = mins(l.at);
   if (a == null || b == null) return '';
-  let d = (b - (TZ[l.tc] ?? 7) * 60) - (a - (TZ[l.fc] ?? 7) * 60) + (l.ad && l.ad !== l.date ? nights(l.date, l.ad) * 1440 : 0);
+  let d = (b - (TZ[l.tc] ?? 7) * 60) - (a - (TZ[l.fc] ?? 7) * 60) + nights(l.date, arrD(l)) * 1440;
   while (d <= 0) d += 1440;
   const hh = Math.floor(d / 60), mm = d % 60;
   return (hh ? hh + 'h' : '') + (mm ? (hh ? ' ' : '') + mm + 'm' : '');
@@ -460,20 +507,22 @@ function docRow(k, i) {
 }
 const SWA = (k, i) => '<div class="swa"><button class="swt" data-att="' + k + ':' + i + '">' + I.clip + '<span>Attach</span></button><button class="swe" data-edit="' + k + '" data-i="' + i + '">' + I.pen + '<span>Edit</span></button><button class="swd" data-del="' + k + ':' + i + '">' + I.trash + '<span>Delete</span></button></div>';
 const swWrap = (k, i, inner, cls) => '<div class="swr' + (cls ? ' ' + cls : '') + '" data-sw="' + k + ':' + i + '">' + SWA(k, i) + inner + '</div>';
-const legEnd = l => (l.ad || l.date) + 'T' + (clockOf(l.at) || clockOf(l.dt) || '23:59');
+const legEnd = l => arrD(l) + 'T' + (clockOf(l.at) || clockOf(l.dt) || '23:59');
 const isPast = l => legEnd(l) < nowLocal();
 const ownActs = (k, i) => '<div class="acts"><button data-edit="' + k + '" data-i="' + i + '">' + I.pen + 'Edit</button><button data-att="' + k + ':' + i + '">' + I.clip + 'Attach</button></div>';
-const nextDay = l => l.ad && l.ad !== l.date ? '<sup>+' + nights(l.date, l.ad) + '</sup>' : '';
+const nextDay = l => arrD(l) !== l.date ? '<sup>+' + nights(l.date, arrD(l)) + '</sup>' : '';
 const openL = new Set();
 /* one big line per trip: where from, how, where to. Everything else opens with a tap. */
 function legCard(l, i, full) {
   const o = full && openL.has(i), dur = legDur(l), [a, b] = ends(l), fl = l.k === 'flight';
   const end = (c, city, t, x, r) => '<div class="fe' + (r ? ' r' : '') + '"><b>' + esc(c) + '</b>' + (c !== city ? '<span>' + esc(city) + '</span>' : '') + (t ? '<em>' + esc(fmtT(t)) + x + '</em>' : '') + '</div>';
   const info = [[l.carrier, l.no, l.term, dur].filter(Boolean).join(' · '), l.ref ? 'Booking ref ' + l.ref : '', l.note].filter(Boolean);
+  /* notes, maps and links from the hidden typed plans show here, so nothing the group wrote is lost */
+  const extra = !o ? '' : twins(l).map(({it}) => it).filter(hasMore).map(it => (it.d ? '<p class="snote">' + esc(it.d) + '</p>' : '') + (it.p || safeUrl(it.u) ? '<div class="acts">' + (it.p ? '<a href="' + esc(maps(it.p)) + '" target="_blank" rel="noopener">' + I.pin + 'Map</a>' : '') + (safeUrl(it.u) ? '<a href="' + esc(safeUrl(it.u)) + '" target="_blank" rel="noopener">' + I.link + 'Link</a>' : '') + '</div>' : '')).join('');
   const main = '<div class="ftop"><b>' + esc(wk(l.date) + ' ' + dm(l.date)) + '</b>' + (l.st === 'booked' ? (i === freshLeg ? '<span class="stamp fresh">Booked</span>' : '') : '<span class="stamp todo">To book</span>') + (full ? CHEV : '') + '</div>' +
     '<div class="fr' + (fl ? '' : ' wd') + '">' + end(a, short(l.from), l.dt, '') + '<div class="fline"><i></i>' + (fl ? '<span class="pl">' + ico(l.k) + '</span>' : ico(l.k)) + '<i></i></div>' + end(b, short(l.to), l.at, nextDay(l), 1) + '</div>';
   return '<article class="tk fly' + (i === nextLeg() ? ' nx' : '') + '" id="leg-' + i + '">' + (full ? '<div class="lr" data-lt="' + i + '" role="button" tabindex="0" aria-expanded="' + !!o + '">' + main + '</div>' : main) +
-    (o ? '<div class="lmore">' + info.map(m => '<p class="snote">' + esc(m) + '</p>').join('') + docRow('leg', i) + '<div class="acts">' + (l.st === 'booked' ? '' : '<button data-book="' + i + '">' + I.check + 'Mark booked</button>') + ownActs('leg', i).replace('<div class="acts">', '') + '</div>' : '') + '</article>';
+    (o ? '<div class="lmore">' + info.map(m => '<p class="snote">' + esc(m) + '</p>').join('') + extra + docRow('leg', i) + '<div class="acts">' + (l.st === 'booked' ? '' : '<button data-book="' + i + '">' + I.check + 'Mark booked</button>') + ownActs('leg', i).replace('<div class="acts">', '') + '</div>' : '') + '</article>';
 }
 const nextLeg = () => S.legs.findIndex(l => isBig(l) && !isPast(l));
 /* flights and long buses only. Short rides (Grab, taxi) stay in the saved trip but aren't listed. */
@@ -668,7 +717,7 @@ function commit(form) {
     const prev = i >= 0 ? S.days[d].items[i] : null;
     if (!o.t && prev && prev.t && !clockOf(prev.t) && !form.elements.t.value) o.t = prev.t;
     if (prev && prev.done) o.done = true;
-    const was = planned(S.days[d]);
+    const was = vis(S.days[d]).length > 0;
     if (i < 0) S.days[d].items.push(o); else S.days[d].items[i] = o;
     if (!was) { win = true; praise = dm(S.days[d].date) + ' is planned'; }
   } else if (kind === 'stay') {
@@ -683,7 +732,14 @@ function commit(form) {
     if (i >= 0 && S.legs[i].docs) o.docs = S.legs[i].docs;
     if (o.k !== 'flight') o.big = i < 0 || S.legs[i].k !== o.k ? '1' : S.legs[i].big || ''; // keep it on the Transport page, or keep a short ride off it
     if (!o.big) delete o.big;
+    const typed = i >= 0 ? twins(S.legs[i]) : [];
     if (i < 0) S.legs.push(o); else S.legs[i] = o;
+    /* the hidden typed plan follows the new time, so the old time doesn't come back as a second line */
+    typed.forEach(({day, it, end}) => {
+      const t = clockOf(end === 'dep' ? o.dt : o.at), to = S.days.find(x => x.date === (end === 'dep' ? o.date : arrD(o)));
+      if (!t || !to) return;
+      it.t = t; if (to !== day) { day.items.splice(day.items.indexOf(it), 1); to.items.push(it); }
+    });
     const key = l => l.date + ' ' + ((/\d{1,2}:\d{2}/.exec(l.dt || '') || ['99:99'])[0]).padStart(5, '0');
     S.legs.sort((a, b) => key(a).localeCompare(key(b))); openL.clear();
   } else if (kind === 'day') {
@@ -711,7 +767,7 @@ function minuteAt(y) {
   const rows = drag.tl.querySelectorAll('.hr'); let row = rows[0];
   rows.forEach(rw => { if (rw.getBoundingClientRect().top <= y) row = rw; });
   const rr = row.getBoundingClientRect(), f = Math.max(0, Math.min(1, (y - rr.top) / rr.height));
-  return Math.max(0, Math.min(1425, +row.dataset.h * 60 + Math.round(f * 4) * 15));
+  return Math.max(0, Math.min(1425, +row.dataset.h * 60 + Math.round(f * 4 * (+row.dataset.n || 1)) * 15));
 }
 function moveDrag(y) {
   if (!drag.moved && Math.abs(y - drag.y0) > 6) { drag.moved = true; if (cm) { const c = cm; cm = null; c.m.remove(); c.scrim.remove(); c.el.classList.remove('lift'); } }
@@ -853,7 +909,7 @@ ROOT.addEventListener('click', e => {
   const de = e.target.closest('[data-dayedit]');
   if (de) { openSheet({kind:'day', d:+de.dataset.dayedit, i:0}); return; }
   const lg = e.target.closest('[data-leg]');
-  if (lg && !e.target.closest('.doc') && tab() !== 'transport') { e.preventDefault(); const n = lg.dataset.leg; location.hash = 'transport'; setTimeout(() => { const el = document.getElementById('leg-' + n); if (el) el.scrollIntoView({block:'center'}); }, 30); return; }
+  if (lg && !e.target.closest('.doc') && tab() !== 'transport') { e.preventDefault(); const n = lg.dataset.leg; openL.clear(); openL.add(+n); location.hash = 'transport'; setTimeout(() => { const el = document.getElementById('leg-' + n); if (el) el.scrollIntoView({block:'center'}); }, 30); return; }
   if (e.target.closest('[data-vclose]') || e.target.id === 'viewer') { viewDoc = null; showViewer(); return; }
   if (e.target.closest('[data-vdel]')) {
     const [k, i, j] = viewDoc, o = ownerOf(k, i), dc = o && o.docs && o.docs[j];
