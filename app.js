@@ -643,11 +643,13 @@ function toast(m, ms, icon) { const old = document.querySelector('.toast'); if (
 
 function rebuildDays(start, end) {
   if (!start || !end || end < start || nights(start, end) > 120) { toast('Check the first and last day.'); return false; }
-  const by = new Map(S.days.map(d => [d.date, d])), out = [];
-  for (let x = start; x <= end; x = addDays(x, 1)) out.push(by.get(x) || {date:x, title:'', items:[]});
-  const kept = S.days.filter(d => (d.date < start || d.date > end) && (d.items.length || d.desc));
-  S.days = out.concat(kept).sort((a, b) => a.date.localeCompare(b.date));
-  if (kept.length) toast('Kept ' + kept.length + ' day' + (kept.length > 1 ? 's' : '') + ' outside those dates because they have plans.', 5000);
+  /* days outside the new dates leave the app but stay saved in offDays, and come back if the dates are widened again */
+  const by = new Map((S.offDays || []).concat(S.days).map(d => [d.date, d])), out = [];
+  for (let x = start; x <= end; x = addDays(x, 1)) { out.push(by.get(x) || {date:x, title:'', items:[]}); by.delete(x); }
+  const had = new Set(S.days.map(d => d.date)), off = [...by.values()].filter(d => d.items.length || d.desc || d.title);
+  S.days = out; S.offDays = off;
+  const n = off.filter(d => had.has(d.date)).length;
+  if (n) praise = 'Saved. Plans on ' + (n > 1 ? 'those days are' : 'that day are') + ' kept if you add ' + (n > 1 ? 'them' : 'it') + ' back';
   return true;
 }
 function commit(form) {
