@@ -33,6 +33,7 @@ function calc() {
   first = S.days[0] ? S.days[0].date : today; last = S.days.length ? S.days[S.days.length - 1].date : today;
   inTrip = !!S.days.length && today >= first && today <= last;
   document.title = S.title;
+  foldNotes();
 }
 const errMsg = e => ({bad_code:"That passcode didn't work.", too_many_tries:'Too many wrong tries. Wait 15 minutes and try again.', no_passcode_set:"The passcode hasn't been set up yet."}[e] || "Couldn't reach the trip. Check your connection and try again.");
 async function unlock(c) {
@@ -293,6 +294,21 @@ function dupEnd(d, it, l) {
 }
 const dupLeg = (d, it) => S.legs.some(l => dupEnd(d, it, l));
 const twins = l => S.days.flatMap(day => day.items.map(it => ({day, it, end:dupEnd(day, it, l)})).filter(x => x.end));
+/* a note, map place or link on a hidden typed plan moves onto its ride, so it shows once and is edited in one place */
+function foldNotes() {
+  S.legs.forEach(l => twins(l).forEach(({it}) => {
+    const add = t => { if (t && !('\n' + (l.note || '') + '\n').includes('\n' + t + '\n')) l.note = l.note ? l.note + '\n' + t : t; };
+    add(it.d); delete it.d;
+    ['p', 'u'].forEach(k => { if (it[k]) { if (!l[k]) l[k] = it[k]; else if (l[k] !== it[k]) add(it[k]); } delete it[k]; });
+  }));
+}
+/* when a ride is deleted its typed plan shows again, so the note goes back with it */
+function dropLeg(i) {
+  const l = S.legs[i], back = l && twins(l)[0];
+  if (back) { if (l.note) back.it.d = l.note; if (l.p) back.it.p = l.p; if (l.u) back.it.u = l.u; }
+  S.legs.splice(i, 1);
+}
+const noteBtn = (k, i, t, d, f) => '<button type="button" class="nt" data-edit="' + k + '" data-i="' + i + '" data-d="' + (d || 0) + '" data-f="' + f + '"><span>' + esc(t) + '</span>' + I.pen + '</button>';
 function travelBlock(t, h) {
   const {l} = t, [a, b] = ends(l), fl = l.k === 'flight', end = arrD(l), over = end !== l.date;
   const row = (c, city, time, day) => '<span class="te"><span class="tm">' + (time ? tParts(time) : '') + '</span><i></i><span class="pl2"><b>' + esc(c) + '</b>' + (c !== city ? ' ' + esc(city) : '') + '</span>' + (day ? '<em>' + esc(wk(day)) + '</em>' : '') + '</span>';
@@ -309,7 +325,7 @@ function more(it, di, ii) {
   if (it.p) acts.push('<a href="' + esc(maps(it.p)) + '" target="_blank" rel="noopener">' + I.pin + 'Map</a>');
   if (u) acts.push('<a href="' + esc(u) + '" target="_blank" rel="noopener">' + I.link + 'Link</a>');
   acts.push('<button type="button" data-edit="item" data-d="' + di + '" data-i="' + ii + '">' + I.pen + 'Edit</button>');
-  return '<div class="more">' + (it.d ? '<p>' + esc(it.d) + '</p>' : '') + '<div class="acts">' + acts.join('') + '</div></div>';
+  return '<div class="more">' + (it.d ? noteBtn('item', ii, it.d, di, 'd') : '') + '<div class="acts">' + acts.join('') + '</div></div>';
 }
 const tParts = t => { const s = fmtT(t), m = /^(\d{1,2}:\d{2})\s*(am|pm)$/.exec(s); return m ? esc(m[1]) + '<small>' + m[2] + '</small>' : esc(s); };
 function ovRow(it, di, ii) {
@@ -483,7 +499,7 @@ function stayCard(s, i) {
     '<h3 class="scity">' + esc(s.city) + '</h3>' + (s.name ? '<div class="snm">' + esc(short(s.name)) + '</div>' : '') + '</div>' +
     (o ? '<div class="lmore">' + (tin || tout ? '<div class="stimes">' + (tin ? '<div><small>Check in</small><b>' + esc(tin) + '</b></div>' : '') + (tout ? '<div><small>Check out</small><b>' + esc(tout) + '</b></div>' : '') + '</div>' : '') +
       (s.addr ? '<a class="sadr" href="' + esc(maps(s.addr)) + '" target="_blank" rel="noopener">' + I.pin + '<span>' + esc(s.addr) + '</span></a>' : '') +
-      (short(s.name) !== (s.name || '') ? '<p class="snote">' + esc(s.name) + '</p>' : '') + (s.ref ? '<p class="snote">Booking ref ' + esc(s.ref) + '</p>' : '') + (s.note ? '<p class="snote">' + esc(s.note) + '</p>' : '') + docRow('stay', i) + ownActs('stay', i) + '</div>' : '') + '</article>';
+      (short(s.name) !== (s.name || '') ? '<p class="snote">' + esc(s.name) + '</p>' : '') + (s.ref ? '<p class="snote">Booking ref ' + esc(s.ref) + '</p>' : '') + (s.note ? noteBtn('stay', i, s.note, 0, 'note') : '') + docRow('stay', i) + ownActs('stay', i) + '</div>' : '') + '</article>';
 }
 const MOON = svg('<path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/>', 1);
 function stays() {
@@ -516,13 +532,12 @@ const openL = new Set();
 function legCard(l, i, full) {
   const o = full && openL.has(i), dur = legDur(l), [a, b] = ends(l), fl = l.k === 'flight';
   const end = (c, city, t, x, r) => '<div class="fe' + (r ? ' r' : '') + '"><b>' + esc(c) + '</b>' + (c !== city ? '<span>' + esc(city) + '</span>' : '') + (t ? '<em>' + esc(fmtT(t)) + x + '</em>' : '') + '</div>';
-  const info = [[l.carrier, l.no, l.term, dur].filter(Boolean).join(' · '), l.ref ? 'Booking ref ' + l.ref : '', l.note].filter(Boolean);
-  /* notes, maps and links from the hidden typed plans show here, so nothing the group wrote is lost */
-  const extra = !o ? '' : twins(l).map(({it}) => it).filter(hasMore).map(it => (it.d ? '<p class="snote">' + esc(it.d) + '</p>' : '') + (it.p || safeUrl(it.u) ? '<div class="acts">' + (it.p ? '<a href="' + esc(maps(it.p)) + '" target="_blank" rel="noopener">' + I.pin + 'Map</a>' : '') + (safeUrl(it.u) ? '<a href="' + esc(safeUrl(it.u)) + '" target="_blank" rel="noopener">' + I.link + 'Link</a>' : '') + '</div>' : '')).join('');
+  const info = [[l.carrier, l.no, l.term, dur].filter(Boolean).join(' · '), l.ref ? 'Booking ref ' + l.ref : ''].filter(Boolean);
+  const u = safeUrl(l.u), go2 = (l.p ? '<a href="' + esc(maps(l.p)) + '" target="_blank" rel="noopener">' + I.pin + 'Map</a>' : '') + (u ? '<a href="' + esc(u) + '" target="_blank" rel="noopener">' + I.link + 'Link</a>' : '');
   const main = '<div class="ftop"><b>' + esc(wk(l.date) + ' ' + dm(l.date)) + '</b>' + (l.st === 'booked' ? (i === freshLeg ? '<span class="stamp fresh">Booked</span>' : '') : '<span class="stamp todo">To book</span>') + (full ? CHEV : '') + '</div>' +
     '<div class="fr' + (fl ? '' : ' wd') + '">' + end(a, short(l.from), l.dt, '') + '<div class="fline"><i></i>' + (fl ? '<span class="pl">' + ico(l.k) + '</span>' : ico(l.k)) + '<i></i></div>' + end(b, short(l.to), l.at, nextDay(l), 1) + '</div>';
   return '<article class="tk fly' + (i === nextLeg() ? ' nx' : '') + '" id="leg-' + i + '">' + (full ? '<div class="lr" data-lt="' + i + '" role="button" tabindex="0" aria-expanded="' + !!o + '">' + main + '</div>' : main) +
-    (o ? '<div class="lmore">' + info.map(m => '<p class="snote">' + esc(m) + '</p>').join('') + extra + docRow('leg', i) + '<div class="acts">' + (l.st === 'booked' ? '' : '<button data-book="' + i + '">' + I.check + 'Mark booked</button>') + ownActs('leg', i).replace('<div class="acts">', '') + '</div>' : '') + '</article>';
+    (o ? '<div class="lmore">' + info.map(m => '<p class="snote">' + esc(m) + '</p>').join('') + (l.note ? noteBtn('leg', i, l.note, 0, 'note') : '') + docRow('leg', i) + '<div class="acts">' + go2 + (l.st === 'booked' ? '' : '<button data-book="' + i + '">' + I.check + 'Mark booked</button>') + ownActs('leg', i).replace('<div class="acts">', '') + '</div>' : '') + '</article>';
 }
 const nextLeg = () => S.legs.findIndex(l => isBig(l) && !isPast(l));
 /* flights and long buses only. Short rides (Grab, taxi) stay in the saved trip but aren't listed. */
@@ -543,7 +558,7 @@ function viewerHtml() {
   if (dc.url) { const u = safeUrl(dc.url); body = '<div class="vpdf">' + I.link + '<p>' + nm + '</p>' + (u ? '<a class="open" href="' + esc(u) + '" target="_blank" rel="noopener">Open link</a>' : '') + '</div>'; }
   else if (/^image\//.test(dc.ct || '')) body = '<img data-fid="' + esc(dc.id) + '" alt="' + nm + '">';
   else body = '<div class="vpdf">' + I.file + '<p>' + nm + '</p><a class="open" data-fhref="' + esc(dc.id) + '" aria-disabled="true" target="_blank" rel="noopener" download="' + nm + '">Open PDF</a></div>';
-  return '<div class="viewer" id="viewer"><div class="vbar"><b>' + nm + '</b><button data-vclose>Close</button></div><div class="vbody">' + body + '</div><div class="vfoot"><button data-vdel>Remove</button></div></div>';
+  return '<div class="viewer" id="viewer"><div class="vbar"><b>' + nm + '</b><button data-vclose>Close</button></div><div class="vbody">' + body + '</div><div class="vfoot"><button class="vren" data-vren>Rename</button><button data-vdel>Remove</button></div></div>';
 }
 function setLock(on) {
   if (on === locked) return;
@@ -591,7 +606,11 @@ function render() {
 let sheetNew = false;
 function showSheet() {
   const s = document.getElementById('sh'); if (s) s.innerHTML = sheet ? sheetHtml() : '';
-  if (sheet && sheetNew && s && s.firstChild) s.firstChild.classList.add('in');
+  if (sheet && sheetNew && s && s.firstChild) {
+    s.firstChild.classList.add('in');
+    const box = sheet.f && document.getElementById('f-' + sheet.f);
+    if (box) { box.focus({preventScroll:true}); if (box.setSelectionRange) box.setSelectionRange(box.value.length, box.value.length); box.scrollIntoView({block:'center'}); }
+  }
   sheetNew = false; setLock(!!(sheet || viewDoc));
 }
 function closeSheet() {
@@ -609,8 +628,9 @@ const F = {
   item:[['n', 'What', 'text', 'Dinner, boat ride…'], ['t', 'Time', 'time'], ['d', 'Notes', 'textarea', '', 'm'], ['p', 'Place on the map', 'text', '', 'm'], ['u', 'Link', 'url', 'https://', 'm']],
   stay:[['city', 'City', 'text'], ['name', 'Place', 'text'], ['inD', 'Check in', 'date', '', 'h'], ['outD', 'Check out', 'date', '', 'h'], ['inT', 'Check in time', 'text', '14:00', 'hm'], ['outT', 'Check out time', 'text', '11:00', 'hm'], ['addr', 'Address', 'textarea', '', 'm'], ['ref', 'Booking ref', 'text', '', 'm'], ['note', 'Notes', 'textarea', '', 'm']],
   leg:[['k', 'How', 'pick', KINDS], ['from', 'From', 'text', '', 'h'], ['to', 'To', 'text', '', 'h'], ['date', 'Date', 'date'], ['dt', 'Leaves', 'text', '09:35', 'h'], ['at', 'Arrives', 'text', '16:40', 'h'], ['st', 'Status', 'pick', [['todo', 'To book'], ['booked', 'Booked']]],
-    ['fc', 'From airport code', 'text', 'SYD', 'hm'], ['tc', 'To airport code', 'text', 'SGN', 'hm'], ['ad', 'Arrives on another day', 'date', '', 'm'], ['carrier', 'Airline or company', 'text', '', 'hm'], ['no', 'Flight number', 'text', '', 'hm'], ['term', 'Terminal or pickup', 'text', '', 'm'], ['ref', 'Booking ref', 'text', '', 'm'], ['note', 'Notes', 'textarea', '', 'm']],
+    ['fc', 'From airport code', 'text', 'SYD', 'hm'], ['tc', 'To airport code', 'text', 'SGN', 'hm'], ['ad', 'Arrives on another day', 'date', '', 'm'], ['carrier', 'Airline or company', 'text', '', 'hm'], ['no', 'Flight number', 'text', '', 'hm'], ['term', 'Terminal or pickup', 'text', '', 'm'], ['ref', 'Booking ref', 'text', '', 'm'], ['p', 'Place on the map', 'text', '', 'm'], ['u', 'Link', 'url', 'https://', 'm'], ['note', 'Notes', 'textarea', '', 'm']],
   day:[['title', 'Title', 'text', 'Beach day'], ['desc', 'Short description', 'text']],
+  doc:[['name', 'Name', 'text']],
   trip:[['title', 'Trip name', 'text'], ['start', 'First day', 'date', '', 'h'], ['end', 'Last day', 'date', '', 'h'], ['home', 'Starting from', 'text', 'Sydney']]
 };
 const SMALL = ['car', 'transfer'];
@@ -619,6 +639,7 @@ function target() {
   if (kind === 'item') return i < 0 ? {} : S.days[d].items[i];
   if (kind === 'stay') return i < 0 ? {} : S.stays[i];
   if (kind === 'day') return S.days[d];
+  if (kind === 'doc') return ownerOf(sheet.ok, i).docs[sheet.j];
   if (kind === 'trip') return {title:S.title, home:S.home, start:first, end:last};
   return i < 0 ? {k:'flight', st:'todo'} : S.legs[i];
 }
@@ -638,23 +659,24 @@ function sheetHtml() {
   }
   const o = target();
   const ttl = kind === 'item' ? (i < 0 ? 'Add to ' : 'Edit ') + wk(S.days[d].date) + ' ' + dm(S.days[d].date) : kind === 'stay' ? (i < 0 ? 'Add a stay' : 'Edit ' + o.city) :
-    kind === 'day' ? 'Edit ' + wk(o.date) + ' ' + dm(o.date) : kind === 'trip' ? 'Edit trip' : (i < 0 ? 'Add a flight or bus' : short(o.from) + ' to ' + short(o.to));
+    kind === 'day' ? 'Edit ' + wk(o.date) + ' ' + dm(o.date) : kind === 'trip' ? 'Edit trip' : kind === 'doc' ? 'Rename file' : (i < 0 ? 'Add a flight or bus' : short(o.from) + ' to ' + short(o.to));
   const field = ([k, lab, type, ph, at]) => {
     const half = /h/.test(at || '');
     const id = 'f-' + k, v = o[k] ?? '';
+    if (kind === 'day' && k === 'title') ph = heading(o);
     let ctl;
-    if (type === 'time') ctl = '<input id="f-t" name="t" type="time" step="300" value="' + esc(clockOf(v) || (i < 0 ? defTime() : '')) + '">' + (v && !clockOf(v) ? '<p class="hint">Was “' + esc(v) + '”. Clear the time to keep it as “Anytime”.</p>' : '');
+    if (type === 'time') ctl = '<input id="f-t" name="t" type="time" step="300" value="' + esc(clockOf(v) || (i < 0 ? defTime() : '')) + '">' + (v && !clockOf(v) ? '<div class="pick word"><label><input type="checkbox" name="kt" checked><span>' + esc(v) + '</span></label></div><p class="hint">Tap “' + esc(v) + '” to take it off, or pick a time.</p>' : '');
     else if (type === 'textarea') ctl = '<textarea id="' + id + '" name="' + k + '">' + esc(v) + '</textarea>';
     else if (type === 'pick') return '<div class="fd" role="radiogroup" aria-label="' + esc(lab) + '"><span class="lab">' + esc(lab) + '</span><div class="pick">' + ph.filter(p => k !== 'k' || !SMALL.includes(p[0]) || p[0] === v).map(p => '<label><input type="radio" name="' + k + '" value="' + p[0] + '"' + (p[0] === v ? ' checked' : '') + '><span>' + (k === 'k' ? ico(p[0]) : '') + p[1] + '</span></label>').join('') + '</div></div>';
     else if (type === 'select') ctl = '<select id="' + id + '" name="' + k + '">' + ph.map(p => '<option value="' + p[0] + '"' + (p[0] === v ? ' selected' : '') + '>' + p[1] + '</option>').join('') + '</select>';
     else ctl = '<input id="' + id + '" name="' + k + '" type="' + type + '" value="' + esc(v) + '"' + (ph ? ' placeholder="' + esc(ph) + '"' : '') + '>';
     return '<div class="fd' + (half ? ' h' : '') + '"><label for="' + id + '">' + esc(lab) + '</label>' + ctl + '</div>';
   };
-  const all = F[kind], main = all.filter(f => !/m/.test(f[4] || '')), rest = all.filter(f => /m/.test(f[4] || ''));
+  const all = F[kind], under = f => /m/.test(f[4] || '') && !(i >= 0 && f[1] === 'Notes'), main = all.filter(f => !under(f)), rest = all.filter(under);
   const fields = main.map(field).join('') + (rest.length ? '<details class="fd"' + (rest.some(f => o[f[0]]) ? ' open' : '') + '><summary>More details</summary><div class="fg">' + rest.map(field).join('') + '</div></details>' : '');
   const extra = kind === 'item' && o.p ? '<a class="maplink" href="' + esc(maps(o.p)) + '" target="_blank" rel="noopener">Open in Google Maps</a>' :
     kind === 'trip' ? '<button type="button" class="lout" data-logout>Forget the passcode on this phone</button>' : '';
-  const canDel = i >= 0 && kind !== 'day' && kind !== 'trip';
+  const canDel = i >= 0 && !['day', 'trip', 'doc'].includes(kind);
   return shell(ttl, '<div class="fg">' + fields + '</div>' + extra + (canDel ? '<button type="button" class="del" data-x="del">' + (delArm ? 'Tap again to delete' : 'Delete') + '</button>' : ''), SAVEF);
 }
 let cm = null, pendDel = null;
@@ -715,7 +737,7 @@ function commit(form) {
   if (kind === 'item') {
     if (!o.n) { toast('Add a “What” first.'); return; }
     const prev = i >= 0 ? S.days[d].items[i] : null;
-    if (!o.t && prev && prev.t && !clockOf(prev.t) && !form.elements.t.value) o.t = prev.t;
+    if (!o.t && prev && prev.t && !clockOf(prev.t) && form.elements.kt && form.elements.kt.checked) o.t = prev.t;
     if (prev && prev.done) o.done = true;
     const was = vis(S.days[d]).length > 0;
     if (i < 0) S.days[d].items.push(o); else S.days[d].items[i] = o;
@@ -744,6 +766,8 @@ function commit(form) {
     S.legs.sort((a, b) => key(a).localeCompare(key(b))); openL.clear();
   } else if (kind === 'day') {
     const day = S.days[d]; day.title = o.title || ''; day.desc = o.desc || '';
+  } else if (kind === 'doc') {
+    target().name = (o.name || 'Confirmation').slice(0, 80);
   } else if (kind === 'trip') {
     if (!rebuildDays(o.start, o.end)) return;
     S.title = o.title || S.title; S.home = o.home || S.home;
@@ -756,7 +780,7 @@ function remove() {
   const ownDocs = kind === 'stay' ? S.stays[i].docs : kind === 'leg' ? S.legs[i].docs : null;
   if (kind === 'item' || kind === 'iact') { S.days[d].items.splice(i, 1); opened.clear(); }
   else if (kind === 'stay') { S.stays.splice(i, 1); openS.clear(); }
-  else if (kind === 'leg') { S.legs.splice(i, 1); openL.clear(); }
+  else if (kind === 'leg') { dropLeg(i); openL.clear(); }
   (ownDocs || []).forEach(dc => dropFile(dc.id));
   sheet = null; delArm = false; setLock(false); render(); save();
 }
@@ -886,7 +910,7 @@ ROOT.addEventListener('click', e => {
     if (delKey !== key) { resetDel(); delKey = key; db.classList.add('arm'); db.querySelector('span').textContent = 'Confirm'; return; }
     const [k, i] = [key.split(':')[0], +key.split(':')[1]], own = ownerOf(k, i);
     ((own && own.docs) || []).forEach(dc => dropFile(dc.id));
-    if (k === 'stay') S.stays.splice(i, 1); else S.legs.splice(i, 1);
+    if (k === 'stay') S.stays.splice(i, 1); else dropLeg(i);
     openL.clear(); openS.clear();
     swOpen = null; delKey = ''; render(); save(); return;
   }
@@ -911,6 +935,7 @@ ROOT.addEventListener('click', e => {
   const lg = e.target.closest('[data-leg]');
   if (lg && !e.target.closest('.doc') && tab() !== 'transport') { e.preventDefault(); const n = lg.dataset.leg; openL.clear(); openL.add(+n); location.hash = 'transport'; setTimeout(() => { const el = document.getElementById('leg-' + n); if (el) el.scrollIntoView({block:'center'}); }, 30); return; }
   if (e.target.closest('[data-vclose]') || e.target.id === 'viewer') { viewDoc = null; showViewer(); return; }
+  if (e.target.closest('[data-vren]')) { const [k, i, j] = viewDoc; viewDoc = null; showViewer(); openSheet({kind:'doc', ok:k, i, j, d:0, f:'name'}); return; }
   if (e.target.closest('[data-vdel]')) {
     const [k, i, j] = viewDoc, o = ownerOf(k, i), dc = o && o.docs && o.docs[j];
     if (dc) { o.docs.splice(j, 1); if (!o.docs.length) delete o.docs; dropFile(dc.id); }
@@ -934,7 +959,7 @@ ROOT.addEventListener('click', e => {
   if (x) { if (x.dataset.x === 'cancel') closeSheet(); else if (!delArm) { delArm = true; showSheet(); } else remove(); return; }
   if (e.target.id === 'sheet') { closeSheet(); return; }
   const ed = e.target.closest('[data-edit]');
-  if (ed) { openSheet({kind:ed.dataset.edit, d:+ed.dataset.d || 0, i:+ed.dataset.i}); return; }
+  if (ed) { openSheet({kind:ed.dataset.edit, d:+ed.dataset.d || 0, i:+ed.dataset.i, f:ed.dataset.f}); return; }
   if (e.target.closest('.more')) return;
   const lt = e.target.closest('[data-lt]');
   if (lt) { toggleLeg(lt); return; }
@@ -1008,6 +1033,8 @@ ROOT.addEventListener('change', async e => {
   if (n) { render(); save(); }
 });
 ROOT.addEventListener('input', e => {
+  const kt = sheet && sheet.kind === 'item' && e.target.form && e.target.form.elements.kt;
+  if (kt) { if (e.target.name === 't' && e.target.value) kt.checked = false; if (e.target === kt && kt.checked) e.target.form.elements.t.value = ''; }
   if (!sheet || sheet.kind !== 'trip') return;
   const f = e.target.form, h = ROOT.querySelector('.top h1');
   if (h) h.textContent = f.elements.title.value.trim() || S.title;

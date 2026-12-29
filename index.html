@@ -79,6 +79,9 @@ h2.pg{font-size:26px;font-weight:800;line-height:1.2;letter-spacing:-.015em;marg
 .lr{cursor:pointer}
 .lmore{padding-top:14px}
 .snote{margin:0 0 8px;font-size:14px;line-height:1.5;color:var(--mute);white-space:pre-line}
+.nt{display:flex;align-items:flex-start;gap:10px;width:100%;min-height:44px;margin:0;padding:10px 0;font-size:14px;font-weight:400;line-height:1.5;color:var(--mute);text-align:left}
+.nt span{white-space:pre-line;overflow-wrap:anywhere;min-width:0}
+.nt svg{flex:none;width:14px;height:14px;margin-top:4px;color:var(--ai)}
 .swr.past{opacity:.45;filter:grayscale(1)}
 .stamp.fresh{animation:stamp .5s ease-out}
 
@@ -264,7 +267,7 @@ body.dragging{-webkit-user-select:none;user-select:none}
 .vpdf .open{margin-top:10px;display:inline-flex;align-items:center;min-height:44px;padding:0 20px;border-radius:12px;background:#fff;color:#111;font-weight:700;text-decoration:none;font-size:14px}
 .vpdf .open[aria-disabled=true]{opacity:.5;pointer-events:none}
 .vfoot{display:flex;justify-content:center;padding:8px 16px 14px}
-.vfoot button{color:#ff8a78;font-weight:500}
+.vfoot{gap:28px}.vfoot button{color:#ff8a78;font-weight:500}.vfoot .vren{color:#fff}
 .gtrack{flex:1;min-height:0;display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;overscroll-behavior:none}
 .gtrack::-webkit-scrollbar{display:none}
 .gslide{flex:0 0 100%;scroll-snap-align:center;display:grid;place-items:center;padding:0 10px}
@@ -309,6 +312,7 @@ details[open]>summary::after{transform:rotate(-135deg)}
 .pick input{position:absolute;inset:0;opacity:0;margin:0}
 .pick span{display:flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:0 12px;border-radius:12px;background:var(--card);font-size:13px;transition:background-color .2s,color .2s}
 .pick svg{width:16px;height:16px}
+.pick.word{margin-top:8px}.sheet .pick.word label{flex:none}.pick.word span{padding:0 18px}
 .pick input:checked+span{background:var(--ink);color:var(--bg)}
 .sbody .del{margin-top:12px;min-height:44px;color:var(--shu);font-weight:600;padding:0;font-size:14px}
 .sbody .lout{margin-top:14px;min-height:44px;color:var(--mute);font-weight:500;font-size:14px;padding:0}
@@ -392,6 +396,6 @@ body{background:light-dark(#ebe8e4,#08090a)}
 </style></head>
 <body><div id="root"></div>
 <noscript>This trip app needs JavaScript.</noscript>
-<script src="config.js?v=11"></script>
-<script src="app.js?v=11"></script>
+<script src="config.js?v=12"></script>
+<script src="app.js?v=12"></script>
 </body></html>
