@@ -33,15 +33,15 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;-webki
 
 /* header band: the pencil sits right beside the trip name */
 .top{background:var(--band);color:#fff;padding-top:max(22px,calc(env(safe-area-inset-top,0px) + 8px));position:relative;overflow:hidden}
-.deco{position:absolute;right:-24px;top:24px;width:150px;height:82px;pointer-events:none}
-.ttl{position:relative;display:flex;align-items:center;gap:8px;padding-right:64px}
-.top h1{font-weight:900;font-size:clamp(30px,8.4vw,46px);line-height:1.08;letter-spacing:-.02em;margin:0;text-wrap:balance;overflow-wrap:anywhere}
-.tpen{flex:none;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.2);color:#fff}
+.deco{position:absolute;right:-8px;top:24px;width:150px;height:82px;pointer-events:none}
+.ttl{position:relative;padding-right:52px;line-height:1.08;font-size:clamp(30px,8.4vw,46px);text-wrap:balance}
+.top h1{font-weight:900;font-size:clamp(30px,8.4vw,46px);line-height:1.08;letter-spacing:-.02em;margin:0;display:inline;overflow-wrap:anywhere}
+.tpen{width:44px;height:44px;margin:-6px 0 -4px 10px;padding:0;vertical-align:middle;border-radius:50%;display:inline-grid;place-items:center;background:rgba(255,255,255,.2);color:#fff}
 .tpen svg{width:19px;height:19px}
 .tmeta{position:relative;margin:8px 0 0;font-size:15px;display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px}
 .cd{font-size:14px;font-weight:700;background:var(--gold);color:#17181c;border-radius:999px;padding:3px 11px;white-space:nowrap}
 /* route: one straight line, every circle and square centred on it */
-.route{position:relative;display:flex;overflow-x:auto;padding:50px 0 20px;margin:2px -16px 0;padding-left:16px;scrollbar-width:none;overscroll-behavior:none}
+.route{position:relative;display:flex;align-items:flex-start;overflow-x:auto;padding:50px 0 20px;margin:2px -16px 0;padding-left:16px;scrollbar-width:none;overscroll-behavior:none}
 .route::-webkit-scrollbar{display:none}
 .route::before{content:"";flex:0 0 62px;height:4px;margin-top:8px;border-radius:4px 0 0 4px;background:rgba(255,255,255,.38)}
 .stop{flex:1 0 92px;position:relative;text-align:left;padding:0 8px 0 0;color:#fff;z-index:1}
@@ -60,6 +60,8 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;-webki
 /* shared pieces */
 h2.pg{font-size:32px;font-weight:900;line-height:1.08;letter-spacing:-.02em;margin:0}
 .pgs{margin:4px 0 0;font-size:15px;color:var(--mute)}
+.padd{display:inline-flex;align-items:center;gap:6px;min-height:44px;margin-bottom:-8px;padding:0;font-size:15px;font-weight:700;color:var(--ai)}
+.padd svg{width:17px;height:17px}
 .phd{display:flex;justify-content:space-between;align-items:center;gap:12px;padding-top:22px}
 .stamp{flex:none;display:inline-block;font-size:12px;line-height:1.3;font-weight:900;letter-spacing:.03em;padding:3px 8px;border:2px solid var(--ai);color:var(--ai);border-radius:5px;transform:rotate(-7deg)}
 .mbk{flex:none;min-height:44px;padding:0 13px;border-radius:999px;box-shadow:inset 0 0 0 1.5px var(--shu);color:var(--shu);font-size:13px;font-weight:700;white-space:nowrap}
@@ -227,14 +229,14 @@ body.dragging{-webkit-user-select:none;user-select:none}
 .bline{margin-top:10px;font-size:14px;font-weight:700;color:var(--mute)}
 .lnote{margin:6px 0 0;font-size:14px;line-height:1.45;color:var(--mute);white-space:pre-line}
 .lrow{border-top:1px solid var(--line)}
-.lr{display:grid;grid-template-columns:38px 38px minmax(0,1fr) auto;gap:0 10px;align-items:center;min-height:68px;padding:10px 0;cursor:pointer}
+.lr{display:grid;grid-template-columns:34px 36px minmax(0,1fr) auto;gap:0 9px;align-items:center;min-height:68px;padding:10px 0;cursor:pointer}
 .ld{text-align:center;line-height:1.1;font-size:13px;color:var(--mute)}
 .ld b{display:block;font-size:18px;font-weight:900;color:var(--ink)}
-.tri{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;background:var(--card)}
+.tri{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;background:var(--card)}
 .tri svg{width:18px;height:18px}
 .lb b{display:block;font-size:15px;font-weight:700;line-height:1.3}
 .lb small{display:block;margin-top:1px;font-size:13px;line-height:1.35;color:var(--mute)}
-.lmore{padding:0 0 8px 96px}
+.lmore{padding:0 0 8px 88px}
 .swr.past{opacity:.45;filter:grayscale(1)}
 
 /* stays */
@@ -309,7 +311,7 @@ body.dragging{-webkit-user-select:none;user-select:none}
 .gslide{flex:0 0 100%;scroll-snap-align:center;display:grid;place-items:center;padding:0 10px}
 .gslide img{max-width:100%;max-height:100%;object-fit:contain;border-radius:6px}
 
-/* tabs, fab */
+/* tabs */
 nav.tabs{position:fixed;left:0;right:0;bottom:0;z-index:10;background:color-mix(in srgb,var(--bg) 94%,transparent);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-top:1px solid var(--line);padding-bottom:max(18px,calc(env(safe-area-inset-bottom,0px) + 6px))}
 nav.tabs .in{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));max-width:760px;margin:0 auto}
 nav.tabs a{display:grid;justify-items:center;gap:1px;padding:7px 4px 6px;text-decoration:none;font-size:13px;color:var(--mute);min-height:58px}
@@ -317,8 +319,6 @@ nav.tabs a i{display:grid;place-items:center;width:58px;height:30px;border-radiu
 nav.tabs a svg{width:22px;height:22px}
 nav.tabs a.on{color:var(--shu);font-weight:700}
 nav.tabs a.on i{background:light-dark(#fbe6e4,#3a1d1b)}
-.fab{position:fixed;z-index:12;right:max(18px,env(safe-area-inset-right,0px));bottom:max(98px,calc(env(safe-area-inset-bottom,0px) + 86px));width:58px;height:58px;border-radius:50%;background:light-dark(#c8201a,#c93a2e);color:#fff;display:grid;place-items:center;box-shadow:0 6px 18px rgba(120,20,10,.35)}
-.fab svg{width:24px;height:24px}
 
 /* sheets */
 html.lock,html.lock body{overflow:hidden;overscroll-behavior:none}
@@ -366,7 +366,6 @@ html.lock,html.lock body{overflow:hidden;overscroll-behavior:none}
 .cmenu svg{width:18px;height:18px;flex:none}
 .cmenu .cdel{color:var(--shu)}
 .toast{position:fixed;left:50%;bottom:max(104px,calc(env(safe-area-inset-bottom,0px) + 92px));transform:translateX(-50%);z-index:50;width:max-content;background:var(--ink);color:var(--bg);padding:11px 18px;border-radius:22px;font-size:14px;font-weight:700;line-height:1.4;max-width:calc(100% - 32px);text-align:center;display:flex;align-items:center;justify-content:center;gap:10px}
-#root.v-stays~.toast,#root.v-transport~.toast{bottom:max(168px,calc(env(safe-area-inset-bottom,0px) + 156px))}
 .toast .undo{color:var(--bg);font-weight:700;text-decoration:underline;text-underline-offset:3px;min-height:32px;padding:0 2px}
 .toast>svg{flex:none;width:18px;height:18px}
 
@@ -377,8 +376,8 @@ html.lock,html.lock body{overflow:hidden;overscroll-behavior:none}
 
 /* motion: only transforms and opacity, and all of it off when the phone asks for less */
 @media(prefers-reduced-motion:no-preference){
-.tpen,.stop,.mbk,.cta,.addb,.rpen,.fab,.hcard,.ready .stats a,.trv,.doc,.gate button,.btns button,.upbig{transition:transform .16s var(--out)}
-.tpen:active,.rpen:active,.fab:active{transform:scale(.88)}
+.tpen,.stop,.mbk,.cta,.addb,.rpen,.hcard,.ready .stats a,.trv,.doc,.gate button,.btns button,.upbig{transition:transform .16s var(--out)}
+.tpen:active,.rpen:active{transform:scale(.88)}
 .stop:active,.mbk:active,.cta:active,.addb:active,.hcard:active,.stats a:active,.trv:active,.doc:active,.gate button:active,.btns button:active,.upbig:active{transform:scale(.97)}
 .stop.now i{animation:pulse 2.4s ease-in-out infinite}
 .route.anim .rtrain{transition:transform 1.8s cubic-bezier(.2,.7,.2,1)}
@@ -423,6 +422,6 @@ html.lock,html.lock body{overflow:hidden;overscroll-behavior:none}
 </style></head>
 <body><div id="root"></div>
 <noscript>This trip app needs JavaScript.</noscript>
-<script src="config.js?v=5"></script>
-<script src="app.js?v=5"></script>
+<script src="config.js?v=1798504089"></script>
+<script src="app.js?v=1798504089"></script>
 </body></html>

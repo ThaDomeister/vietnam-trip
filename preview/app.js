@@ -445,7 +445,7 @@ const gapsN = () => nightRuns().filter(r => r.key === 'gap').reduce((a, r) => a 
 function stays() {
   const runs = S.days.length ? nightRuns() : [], tot = runs.reduce((a, r) => a + r.n, 0), gaps = runs.filter(r => r.key === 'gap'), bed = runs.filter(r => r.si >= 0).reduce((a, r) => a + r.n, 0), g = gaps.reduce((a, r) => a + r.n, 0);
   const bar = S.stays.length && tot ? '<div class="nbar" role="img" aria-label="' + bed + ' nights in a bed, ' + g + ' with nothing booked">' + runs.map(r => '<span style="flex:' + r.n + '" class="' + (r.si >= 0 ? (inTrip && r.from <= today && today < r.to ? 'now' : '') : r.key) + '">' + (r.si >= 0 ? r.n : r.key === 'fl' ? I.plane : '?') + '</span>').join('') + '</div><div class="nax"><span>' + esc(dm(first)) + '</span><span>' + esc(dm(last)) + '</span></div>' : '';
-  return '<div class="wrap"><div class="phd"><div><h2 class="pg">Stays</h2><p class="pgs">' + (!S.stays.length ? 'No stays yet. Tap + to add one.' : plur(bed, 'night') + ' booked' + (g ? ', ' + g + ' still open' : '. Every night has a bed.')) + '</p></div></div>' + bar +
+  return '<div class="wrap"><div class="phd"><div><h2 class="pg">Stays</h2><p class="pgs">' + (!S.stays.length ? 'No stays yet' : plur(bed, 'night') + ' booked' + (g ? ', ' + g + ' still open' : '. Every night has a bed.')) + '</p><button class="padd" data-addown="stay">' + I.plus + 'Add a stay</button></div></div>' + bar +
     (S.stays.length ? gaps.map(r => '<div class="gapc"><div><b>' + (r.n === 1 ? 'No bed on ' + esc(wk(r.from) + ' ' + dm(r.from)) : 'No bed ' + esc(dm(r.from) + ' to ' + dm(r.to))) + '</b>' + plur(r.n, 'night') + ' with nothing booked</div><button class="mbk" data-gap="' + r.from + ':' + r.to + '">Add a stay</button></div>').join('') : '') + '<ol class="srail">' +
     S.stays.map((s, i) => {
       const n = nights(s.inD, s.outD), now = inTrip && s.inD <= today && today < s.outD;
@@ -506,7 +506,7 @@ const RC = 188.5, ringOff = () => RC * (1 - (S.legs.length ? bookedN() / S.legs.
 function transport() {
   const N = S.legs.length, b = bookedN(), nx = nextLeg();
   const ring = N ? '<div class="ring" role="img" aria-label="' + b + ' of ' + N + ' booked"><svg viewBox="0 0 72 72" aria-hidden="true"><circle cx="36" cy="36" r="30" fill="none" stroke-width="8" style="stroke:var(--line)"/><circle class="rv" cx="36" cy="36" r="30" fill="none" stroke-width="8" stroke-linecap="round" stroke-dasharray="' + RC + '" stroke-dashoffset="' + (ringWas ?? (calm() ? ringOff() : RC)) + '" transform="rotate(-90 36 36)" style="stroke:var(--gold)"/></svg><span><b>' + b + '</b>of ' + N + '</span></div>' : '';
-  return '<div class="wrap"><div class="phd"><div><h2 class="pg">Getting around</h2><p class="pgs">' + (!N ? 'No trips yet. Tap + to add one.' : b === N ? 'Everything is booked' : (N - b) + ' still to book') + '</p></div>' + ring + '</div><div class="legs">' +
+  return '<div class="wrap"><div class="phd"><div><h2 class="pg">Getting around</h2><p class="pgs">' + (!N ? 'No trips yet' : b === N ? 'Everything is booked' : (N - b) + ' still to book') + '</p><button class="padd" data-addown="leg">' + I.plus + 'Add a trip</button></div>' + ring + '</div><div class="legs">' +
     S.legs.map((l, i) => swWrap('leg', i, i === nx ? bigCard(l, i, true) : legRow(l, i), (i === nx ? 'fw' : 'tw') + (isPast(l) ? ' past' : ''))).join('') + '</div></div>';
 }
 function scrollToNextLeg() {
@@ -551,7 +551,6 @@ function render() {
   ROOT.className = 'v-' + t + (t === 'itinerary' ? ' one' : '');
   ROOT.innerHTML = '<main' + (lastTab === t ? '' : ' class="enter"') + '>' + (t === 'home' ? home() : t === 'stays' ? stays() : t === 'transport' ? transport() : itinerary()) + '</main>' +
     '<nav class="tabs"><div class="in">' + TABS.map(x => '<a href="#' + x[0] + '"' + (x[0] === t ? ' class="on" aria-current="page"' : '') + '><i>' + x[2] + '</i><span>' + esc(x[1]) + '</span></a>').join('') + '</div></nav>' +
-    (t === 'stays' || t === 'transport' ? '<button class="fab" data-fab aria-label="Add">' + I.plus + '</button>' : '') +
     '<div id="sh"></div><div id="vw"></div><input type="file" id="upf" accept="image/*,application/pdf" multiple hidden><input type="file" id="upph" accept="image/*" multiple hidden>';
   if (t === 'home') {
     placeTrain(); wireDeck();
@@ -878,7 +877,7 @@ ROOT.addEventListener('click', e => {
     if (tab() !== 'itinerary') { cur = i; location.hash = 'itinerary'; } else go(i, true);
     return;
   }
-  if (e.target.closest('[data-fab]')) { const t = tab(); openSheet({kind:t === 'stays' ? 'stay' : 'leg', d:0, i:-1}); return; }
+  const ao = e.target.closest('[data-addown]'); if (ao) { openSheet({kind:ao.dataset.addown, d:0, i:-1}); return; }
   const vw = e.target.closest('[data-view]');
   if (vw) { if (vw.dataset.view !== view) { view = vw.dataset.view; lsSet(VIEWK, view); resetY = true; render(); } return; }
   const de = e.target.closest('[data-dayedit]');
