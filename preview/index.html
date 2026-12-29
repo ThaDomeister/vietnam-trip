@@ -33,7 +33,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;-webki
 
 /* header band: the pencil sits right beside the trip name */
 .top{background:var(--band);color:#fff;padding-top:max(34px,calc(env(safe-area-inset-top,0px) + 18px));position:relative;overflow:hidden}
-.deco{position:absolute;right:-8px;top:24px;width:150px;height:82px;pointer-events:none}
+.deco{position:absolute;right:24px;top:30px;width:40px;height:40px;pointer-events:none}
 .ttl{position:relative;padding-right:52px;line-height:1.08;font-size:clamp(30px,8.4vw,46px);text-wrap:balance}
 .top h1{font-weight:900;font-size:clamp(30px,8.4vw,46px);line-height:1.08;letter-spacing:-.02em;margin:0;display:inline;overflow-wrap:anywhere}
 .tpen{width:44px;height:44px;margin:-6px 0 -4px 10px;padding:0;vertical-align:middle;border-radius:50%;display:inline-grid;place-items:center;background:rgba(255,255,255,.2);color:#fff}
@@ -193,7 +193,7 @@ body.dragging{-webkit-user-select:none;user-select:none}
 .nx .ftop{color:var(--ai)}
 .fr{display:grid;grid-template-columns:minmax(0,1fr) 76px minmax(0,1fr);align-items:start;gap:12px;margin-top:18px}
 .fe b{display:block;font-size:34px;font-weight:900;line-height:1;letter-spacing:-.015em}
-.wd .fe b{font-size:22px;line-height:1.2}
+.wd .fe b{font-size:20px;line-height:1.2}
 .fe span{display:block;margin-top:9px;max-width:112px;font-size:14px;line-height:1.35;color:var(--mute)}
 .fe em{display:block;margin-top:9px;font-style:normal;font-size:16px;font-weight:700;white-space:nowrap}
 .fe sup{font-size:12px;color:var(--mute);margin-left:2px}
@@ -317,6 +317,8 @@ details[open]>summary::after{transform:rotate(-135deg)}
 @media(min-width:860px){
 .wrap{max-width:960px}
 .top{padding-top:48px}
+.deco{right:48px;top:52px;width:64px;height:64px}
+.stop{flex-basis:98px}
 .route{padding-top:84px;padding-bottom:44px}.rfill{top:92px}.rtrain{top:48px}
 .home{display:grid;grid-template-columns:1fr 1fr;gap:0 32px;align-items:start}
 .legs{grid-template-columns:1fr 1fr;gap:24px}
@@ -376,6 +378,6 @@ details[open]>summary::after{transform:rotate(-135deg)}
 </style></head>
 <body><div id="root"></div>
 <noscript>This trip app needs JavaScript.</noscript>
-<script src="config.js?v=1798505079"></script>
-<script src="app.js?v=1798505079"></script>
+<script src="config.js?v=1798505286"></script>
+<script src="app.js?v=1798505286"></script>
 </body></html>

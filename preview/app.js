@@ -206,8 +206,7 @@ const RIDER = '<svg viewBox="0 -14 68 60"><g class="bob"><rect x="1" y="3" width
   '<path d="M50 11h6" stroke="#22252d" stroke-width="2.6" stroke-linecap="round"/><circle cx="55" cy="17" r="2.6" fill="#ffcf33"/><path d="M28 18l12 3 1 9h4" fill="none" stroke="#26314f" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"/>' +
   '<path d="M22 19c0-7 1-13 4-17 3-3 9-2 9 2l0 15z" fill="#12a150"/><path d="M22 19c0-7 1-13 4-17l2-1c-2 5-2 12-1 18z" fill="#0c8a43"/><path d="M31 4l8 7 10 0" fill="none" stroke="#17b65c" stroke-width="4.6" stroke-linecap="round" stroke-linejoin="round"/>' +
   '<circle cx="50" cy="11" r="2.3" fill="#e2a77c"/><circle cx="33" cy="-5" r="5.5" fill="#e2a77c"/><path d="M25.5-4c0-6 3-9.5 8-9.5 5 0 7 3.5 7 7.5l-7-.5-1 4-2 3.5c-3 0-5-2-5-5z" fill="#12a150"/><path d="M34-7l6.5.5" stroke="#26314f" stroke-width="1.8" stroke-linecap="round"/></g>' + wheel(15) + wheel(54) + '</svg>';
-const DECO = '<svg class="deco" viewBox="0 0 200 110" aria-hidden="true"><path class="dstar" d="M150 4l5 15.4h16.2l-13.1 9.5 5 15.4-13.1-9.5-13.1 9.5 5-15.4-13.1-9.5H145z" fill="#ffcd00"/>' +
-  '<path d="M0 110 C20 60 30 58 40 110Z M30 110 C48 40 64 40 80 110Z M70 110 C84 70 96 66 108 110Z M100 110 C122 52 140 50 160 110Z M150 110 C166 76 180 74 200 110Z" fill="rgba(0,0,0,.16)"/></svg>';
+const DECO = '<svg class="deco" viewBox="0 0 24 24" aria-hidden="true"><path class="dstar" d="M12 1.8l3.1 6.6 7.2.9-5.3 5 1.4 7.1L12 17.9l-6.4 3.5L7 14.3l-5.3-5 7.2-.9z" fill="#ffcd00"/></svg>';
 const tripMeta = () => S.days.length ? dm(first) + ' to ' + dm(last) : 'Set your dates';
 function countdown() {
   if (!S.days.length) return '';
