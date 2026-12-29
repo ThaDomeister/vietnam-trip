@@ -34,21 +34,45 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 /* header band */
 .top{background:var(--band);color:#fff;padding-top:max(20px,env(safe-area-inset-top,0px));position:relative;overflow:hidden}
 .top h1{font-weight:900;font-size:clamp(32px,8vw,46px);line-height:1.05;letter-spacing:-.02em;margin:6px 0 0;text-wrap:balance;padding-right:120px}
-.tedit{position:absolute;z-index:2;right:max(12px,env(safe-area-inset-right,0px));top:max(14px,env(safe-area-inset-top,0px));min-height:36px;padding:0 12px;border-radius:999px;background:rgba(255,255,255,.18);color:#fff;font-size:13px;font-weight:700}
 .deco{position:absolute;right:-10px;top:34px;width:200px;height:110px;opacity:.95;pointer-events:none}
-.route{position:relative;display:flex;overflow-x:auto;padding:34px 0 20px;margin-top:2px;scrollbar-width:none;overscroll-behavior:none}
+.lookC .dstar{display:none}
+/* variant A: pencil beside the title */
+.ttl{display:flex;align-items:center;gap:10px;padding-right:110px}
+.ttl h1{padding-right:0}
+.tpen{flex:none;width:40px;height:40px;margin-top:6px;border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.18);color:#fff}
+.tpen svg{width:18px;height:18px}
+.tmeta{margin:8px 0 0;font-size:15px;display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px}
+.tmeta>span:first-child{opacity:.92}
+.cd{font-size:13px;font-weight:700;background:var(--gold);color:#17181c;border-radius:999px;padding:2px 10px;white-space:nowrap}
+/* variant B: countdown hero, trip details row */
+.eyebrow{margin:6px 0 0;font-size:13px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;opacity:.92}
+.cdbig{display:flex;align-items:flex-end;gap:12px;margin-top:4px;padding-right:100px}
+.cdbig b{font-size:64px;font-weight:900;line-height:.9;letter-spacing:-.03em;white-space:nowrap}
+.cdbig span{font-size:15px;line-height:1.3;padding-bottom:4px}
+.trow{display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;margin-top:18px;padding:14px 16px;border-radius:16px;background:var(--card);text-align:left}
+.trow b{display:block;font-size:16px}
+.trow small{display:block;font-size:14px;color:var(--mute)}
+.trow em{flex:none;font-style:normal;font-size:14px;font-weight:700;color:var(--ai)}
+/* variant C: toolbar with logo and edit */
+.tbar{display:flex;justify-content:space-between;align-items:center;min-height:40px}
+.tbar .logo svg{width:30px;height:30px;display:block}
+.tedit2{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:0 14px;border-radius:999px;background:rgba(255,255,255,.18);color:#fff;font-size:14px;font-weight:700}
+.tedit2 svg{width:15px;height:15px}
+.lookC h1{margin-top:12px;padding-right:110px}
+/* route: one straight line, every stop centred on it */
+.route{position:relative;display:flex;overflow-x:auto;padding:34px 0 20px;margin-top:6px;scrollbar-width:none;overscroll-behavior:none}
 .route::-webkit-scrollbar{display:none}
-.route::before{content:"";flex:0 0 92px;align-self:flex-start;height:14px;margin-top:4px;background:linear-gradient(rgba(255,255,255,.3),rgba(255,255,255,.3)) 0 0/100% 2px no-repeat,linear-gradient(rgba(255,255,255,.3),rgba(255,255,255,.3)) 0 8px/100% 2px no-repeat,repeating-linear-gradient(90deg,rgba(255,255,255,.18) 0 2px,transparent 2px 9px) 0 0/100% 10px no-repeat}
+.route::before{content:"";flex:0 0 92px;align-self:flex-start;height:2px;margin-top:8px;background:rgba(255,255,255,.35)}
 .stop{flex:1 0 82px;position:relative;text-align:left;padding:0 6px 0 0;color:#fff;z-index:1}
-.stop::before{content:"";position:absolute;left:0;right:0;top:4px;height:10px;background:linear-gradient(rgba(255,255,255,.5),rgba(255,255,255,.5)) 0 0/100% 2px no-repeat,linear-gradient(rgba(255,255,255,.5),rgba(255,255,255,.5)) 0 8px/100% 2px no-repeat,repeating-linear-gradient(90deg,rgba(255,255,255,.28) 0 2px,transparent 2px 9px) 0 0/100% 10px no-repeat}
-.stop:last-child::before{right:auto;width:16px}
+.stop::before{content:"";position:absolute;left:0;right:0;top:8px;height:2px;background:rgba(255,255,255,.35)}
+.stop:last-child::before{right:auto;width:9px}
 .stop i{position:relative;z-index:1;display:block;width:18px;height:18px;border-radius:50%;background:var(--band);border:4px solid #fff;margin-bottom:8px}
 .stop.now i{background:var(--gold);box-shadow:0 0 0 4px rgba(255,255,255,.35)}
 .stop.end i{border-radius:4px}
 .stop b{display:block;font-weight:700;font-size:15px;line-height:1.2}
 .stop span{display:block;font-size:13px;opacity:.9;white-space:nowrap}
-.rfill{position:absolute;top:38px;height:10px;width:0;z-index:0;pointer-events:none;background:linear-gradient(#fff,#fff) 0 0/100% 2px no-repeat,linear-gradient(#fff,#fff) 0 8px/100% 2px no-repeat,repeating-linear-gradient(90deg,rgba(255,255,255,.75) 0 2px,transparent 2px 9px) 0 0/100% 10px no-repeat}
-.rtrain{position:absolute;left:0;top:12px;width:96px;height:26px;z-index:3;pointer-events:none}
+.rfill{position:absolute;top:42px;height:2px;width:0;z-index:0;pointer-events:none;background:#fff}
+.rtrain{position:absolute;left:0;top:16px;width:96px;height:26px;z-index:3;pointer-events:none}
 .rtrain svg{width:100%;height:100%;display:block;overflow:visible}
 .route.anim .rtrain{transition:transform 1.6s cubic-bezier(.2,.7,.2,1)}
 .route.anim .rfill{transition:width 1.6s cubic-bezier(.2,.7,.2,1)}
@@ -303,6 +327,6 @@ html.lock,html.lock body{overflow:hidden;overscroll-behavior:none}
 </style></head>
 <body><div id="root"></div>
 <noscript>This trip app needs JavaScript.</noscript>
-<script src="config.js?v=3"></script>
-<script src="app.js?v=3"></script>
+<script src="config.js?v=4"></script>
+<script src="app.js?v=4"></script>
 </body></html>

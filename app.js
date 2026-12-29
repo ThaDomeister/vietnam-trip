@@ -174,15 +174,32 @@ const TRAIN = '<svg viewBox="0 0 96 26"><g class="spd"><path d="M30 10h10M34 15h
   '<path d="M67.5 1l12.5 4.5" stroke="#12a150" stroke-width="3" stroke-linecap="round"/><path d="M79 4.5h8" stroke="#2a2f3a" stroke-width="2" stroke-linecap="round"/>' +
   '<circle cx="68" cy="-5" r="4.5" fill="#12a150"/><path d="M69.5 -6.5h3.5a2.5 2.5 0 0 1-1 3.5h-2.5z" fill="#1b2a4a"/>' +
   '<g fill="#2a2f3a"><circle cx="58" cy="22" r="4"/><circle cx="86" cy="22" r="4"/></g><g fill="#9aa3b5"><circle cx="58" cy="22" r="1.5"/><circle cx="86" cy="22" r="1.5"/></g></svg>';
-const DECO = '<svg class="deco" viewBox="0 0 200 110" aria-hidden="true"><path d="M150 4l5 15.4h16.2l-13.1 9.5 5 15.4-13.1-9.5-13.1 9.5 5-15.4-13.1-9.5H145z" fill="#ffcd00"/>' +
+const DECO = '<svg class="deco" viewBox="0 0 200 110" aria-hidden="true"><path class="dstar" d="M150 4l5 15.4h16.2l-13.1 9.5 5 15.4-13.1-9.5-13.1 9.5 5-15.4-13.1-9.5H145z" fill="#ffcd00"/>' +
   '<path d="M0 110 C20 60 30 58 40 110Z M30 110 C48 40 64 40 80 110Z M70 110 C84 70 96 66 108 110Z M100 110 C122 52 140 50 160 110Z M150 110 C166 76 180 74 200 110Z" fill="rgba(0,0,0,.16)"/></svg>';
-function header() {
+const LOOK = (() => { const q = new URLSearchParams(location.search).get('look'); return /^[abc]$/.test(q || '') ? q : 'a'; })();
+const tripMeta = () => S.days.length ? dm(first) + ' – ' + dm(last) + ' · ' + S.days.length + ' days' : 'Set your dates';
+function countdown() {
+  if (!S.days.length) return null;
+  const firstCity = S.stays[0] ? S.stays[0].city : 'the first stop';
+  if (today < first) { const n = nights(today, first); return {chip:n + (n === 1 ? ' day' : ' days') + ' to go', big:String(n), line:(n === 1 ? 'day' : 'days') + '<br>until ' + esc(firstCity)}; }
+  if (inTrip) { const n = nights(first, today) + 1, st = stayOn(today); return {chip:'Day ' + n + ' of ' + S.days.length, big:'Day ' + n, line:'of ' + S.days.length + (st ? '<br>in ' + esc(st.city) : '')}; }
+  return {chip:'Trip complete', big:'Done', line:'Welcome home'};
+}
+function route() {
   const stops = [{c:S.home, a:first, e:1}].concat(S.stays.map(s => ({c:s.city, a:s.inD, b:s.outD}))).concat([{c:S.home, a:last, e:1}]);
   const now = inTrip ? stayOn(today) : null;
-  return '<header class="top">' + DECO + '<button class="tedit" data-tripedit>Edit trip</button><div class="wrap"><h1>' + esc(S.title) + '</h1><div class="route">' +
-    stops.map(s => '<button class="stop' + (s.e ? ' end' : '') + (now && now.inD === s.a && !s.e ? ' now' : '') + '" data-go="' + esc(s.a) + '"><i></i><b>' + esc(s.c) + '</b><span>' +
+  return '<div class="route">' + stops.map(s => '<button class="stop' + (s.e ? ' end' : '') + (now && now.inD === s.a && !s.e ? ' now' : '') + '" data-go="' + esc(s.a) + '"><i></i><b>' + esc(s.c) + '</b><span>' +
       esc(s.e ? dm(s.a) : nights(s.a, s.b) + (nights(s.a, s.b) === 1 ? ' night' : ' nights')) + '</span></button>').join('') +
-    '<span class="rfill" aria-hidden="true"></span><span class="rtrain" aria-hidden="true">' + TRAIN + '</span></div></div></header>';
+    '<span class="rfill" aria-hidden="true"></span><span class="rtrain" aria-hidden="true">' + TRAIN + '</span></div>';
+}
+function header() {
+  const cd = countdown();
+  if (LOOK === 'b') return '<header class="top lookB">' + DECO + '<div class="wrap"><p class="eyebrow">' + esc(S.title) + '</p>' +
+    (cd ? '<div class="cdbig"><b>' + esc(cd.big) + '</b><span>' + cd.line + '</span></div>' : '<h1>' + esc(S.title) + '</h1>') + route() + '</div></header>';
+  if (LOOK === 'c') return '<header class="top lookC">' + DECO + '<div class="wrap"><div class="tbar"><span class="logo">' + I.star + '</span><button class="tedit2" data-tripedit>' + I.pen + '<span>Edit trip</span></button></div>' +
+    '<h1>' + esc(S.title) + '</h1><p class="tmeta"><span>' + esc(tripMeta()) + '</span>' + (cd ? '<span class="cd">' + esc(cd.chip) + '</span>' : '') + '</p>' + route() + '</div></header>';
+  return '<header class="top lookA">' + DECO + '<div class="wrap"><div class="ttl"><h1>' + esc(S.title) + '</h1><button class="tpen" data-tripedit aria-label="Edit trip name and dates">' + I.pen + '</button></div>' +
+    '<p class="tmeta"><span>' + esc(tripMeta()) + '</span>' + (cd ? '<span class="cd">' + esc(cd.chip) + '</span>' : '') + '</p>' + route() + '</div></header>';
 }
 let trainShown = false;
 function placeTrain() {
@@ -201,9 +218,9 @@ function placeTrain() {
   let x = xs[0];
   if (now >= M[M.length - 1][0]) x = M[M.length - 1][1];
   else for (let k = 0; k < M.length - 1; k++) { if (now >= M[k][0] && now < M[k + 1][0]) { const f = (now - M[k][0]) / ((M[k + 1][0] - M[k][0]) || 1); x = M[k][1] + (M[k + 1][1] - M[k][1]) * f; break; } }
-  const go = () => { tr.style.transform = 'translateX(' + (x - 90) + 'px)'; fill.style.width = Math.max(0, x - xs[0]) + 'px'; };
+  const go = () => { tr.style.transform = 'translateX(' + (x - 100) + 'px)'; fill.style.width = Math.max(0, x - xs[0]) + 'px'; };
   fill.style.left = xs[0] + 'px';
-  if (!trainShown && !matchMedia('(prefers-reduced-motion: reduce)').matches) { trainShown = true; tr.style.transform = 'translateX(' + (xs[0] - 90) + 'px)'; fill.style.width = '0px'; requestAnimationFrame(() => requestAnimationFrame(() => { r.classList.add('anim'); go(); })); }
+  if (!trainShown && !matchMedia('(prefers-reduced-motion: reduce)').matches) { trainShown = true; tr.style.transform = 'translateX(' + (xs[0] - 100) + 'px)'; fill.style.width = '0px'; requestAnimationFrame(() => requestAnimationFrame(() => { r.classList.add('anim'); go(); })); }
   else { trainShown = true; go(); }
   r.scrollLeft = now <= M[0][0] ? 0 : Math.max(0, x - r.clientWidth / 2);
 }
@@ -338,10 +355,9 @@ function home() {
   const stayHtml = s ? '<a class="hcard hstay" href="#stays"><div class="sdate"><b>' + esc(dm(s.inD) + ' → ' + dm(s.outD)) + '</b><span>' + nights(s.inD, s.outD) + ' nights</span></div><h4>' + esc(s.city) + '</h4>' +
     (s.name ? '<div class="snm">' + esc(s.name) + '</div>' : '') +
     '<div class="stimes"><div><small>Check-in</small><b>' + esc(fmtT(String(s.inT || '').split('–')[0]) || '—') + '</b></div><div><small>Check-out</small><b>' + esc(fmtT(String(s.outT || '').split('–').pop()) || '—') + '</b></div></div></a>' : '';
-  const todos = '<ul class="todo">' + (S.todos.length ? S.todos.map((t, i) => '<li class="' + (t.done ? 'dn' : '') + '"><button class="ck" data-tck="' + i + '" aria-label="' + (t.done ? 'Mark not done' : 'Mark done') + '"><i>' + I.check + '</i></button><button class="tn" data-edit="todo" data-i="' + i + '">' + esc(t.n) + '</button></li>').join('') : '<li><span class="tn empty">Nothing on the list.</span></li>') + '</ul>';
-  return header() + '<div class="wrap home">' + sec('Plan', plan) +
+  const trow = LOOK === 'b' ? '<button class="trow" data-tripedit><span><b>Trip details</b><small>' + esc(tripMeta()) + ' · from ' + esc(S.home) + '</small></span><em>Edit</em></button>' : '';
+  return header() + '<div class="wrap home">' + trow + sec('Plan', plan) +
     (legHtml ? sec('Next trip', legHtml) : '') + (stayHtml ? sec('Where we’re staying', stayHtml) : '') +
-    sec('To do<button class="hadd" data-addtodo>+ Add</button>', todos) +
     sec('Photos<button class="hadd" data-addph>+ Add</button>', photosHtml()) + '</div>';
 }
 let deckTop = 0;
