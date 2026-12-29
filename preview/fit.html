@@ -12,6 +12,7 @@ const DAY = '.chip:nth-child(1)', SETS = {
   k:[[393,852,59,34,'home','.bug793'],[393,852,59,34,'itinerary','.bug793'],[393,852,59,34,'transport','.bug793'],[393,852,59,34,'stays','.bug793']],
   l:[[393,852,59,34,'itinerary','.bug793','.chip:nth-child(3)'],[393,852,59,34,'itinerary','.bug793','.chip:nth-child(16)','.scrollcur'],[393,852,59,34,'home','.bug793','[data-tripedit]','[data-logout]','.kb336'],[393,852,59,34,'transport','.bug793','[data-lt="5"]','#leg-5 .nt','.kb336']],
   m:[[320,480,0,0,'itinerary'],[390,664,0,0,'transport'],[375,667,20,0,'itinerary','.bug647'],[393,852,59,34,'itinerary','.bug793','[data-additem]']],
+  n5:[[393,852,59,34,'itinerary','@2027-03-02T12:40+07:00','.bug793','.chip:nth-child(2)','[data-view=slots]','!.anyt .grip!200'],[393,852,59,34,'itinerary','@2027-03-02T12:40+07:00','.bug793','.chip:nth-child(2)','!.tl .ti.ed!-170'],[320,568,0,0,'itinerary','@2027-03-02T12:40+07:00','.chip:nth-child(2)','!.anyt .grip!150']],
   n1:[[393,852,59,34,'home','@2027-02-28T21:00+11:00','.bug793'],[393,852,59,34,'home','@2027-03-02T12:40+07:00','.bug793'],[393,852,59,34,'home','@2027-03-02T21:00+07:00','.bug793'],[393,852,59,34,'home','@2027-03-03T05:30+07:00','.bug793']],
   n2:[[393,852,59,34,'home','@2027-03-07T18:00+08:00','.bug793'],[393,852,59,34,'home','@2027-03-08T00:30+08:00','.bug793'],[393,852,59,34,'home','@2027-03-08T05:00+08:00','.bug793'],[393,852,59,34,'home','@2027-03-10T05:00+08:00','.bug793']],
   n3:[[393,852,59,34,'itinerary','@2027-03-02T12:40+07:00','.bug793','.chip:nth-child(2)','[data-view="ov"]'],[393,852,59,34,'itinerary','@2027-03-02T12:40+07:00','.bug793','.chip:nth-child(2)','[data-view="slots"]'],[393,852,59,34,'itinerary','@2027-03-02T12:40+07:00','.bug793','[data-additem]'],[393,852,59,34,'stays','@2027-03-02T12:40+07:00','.bug793']],
@@ -26,6 +27,7 @@ SETS[q.get('s') || 'a'].forEach(([w, h, t, b, hash, ...acts]) => {
   if (b) d.insertAdjacentHTML('beforeend', '<b class="h"></b>'); if (t > 40) d.insertAdjacentHTML('beforeend', '<b class="f"></b><b class="n"></b>'); document.body.append(d);
   f.onload = () => { const D = f.contentDocument, R = D.documentElement; R.style.setProperty('--sat', t + 'px'); R.style.setProperty('--sab', b + 'px');
     acts.forEach((a, i) => setTimeout(() => {
+      if (a[0] === '!') { const [, sel, dy] = a.split('!'), el = D.querySelectorAll('.slide')[1].querySelector(sel), r = el.getBoundingClientRect(), y = r.top + 18, W = f.contentWindow, go = (t, yy) => el.dispatchEvent(new W.PointerEvent(t, {bubbles:true, cancelable:true, clientX:r.left + 18, clientY:yy})); go('pointerdown', y); setTimeout(() => go('pointermove', y + +dy / 2), 600); setTimeout(() => go('pointermove', y + +dy), 700); return; }
       if (a === '.scrollcur') { D.querySelectorAll('.slide').forEach(s => { s.scrollTop = 9999; }); return; }
       if (a === '.scroll') { const m = D.querySelector('.slide') || D.querySelector('main'); m.scrollTop = 9999; return; }
       const g = /^\.bug(\d+)/.exec(a); if (g) { const W = f.contentWindow, full = h === 793 ? 852 : h;
