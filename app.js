@@ -443,7 +443,7 @@ function stays() {
   return '<div class="wrap">' + pageHead('Stays', 'stay', 'Add a stay') + '<div class="legs">' +
     S.stays.map((s, i) => swWrap('stay', i, stayCard(s, i), 'fw' + (s.outD <= today ? ' past' : ''))).join('') + '</div></div>';
 }
-const TZ = {SYD:11, MEL:11, BNE:10, SGN:7, DAD:7, HAN:7, CXR:7, PQC:7, HUI:7, SIN:8, KUL:8, BKK:7, DMK:7};
+const TZ = {SYD:11, WSI:11, MEL:11, BNE:10, SGN:7, DAD:7, HAN:7, CXR:7, PQC:7, HUI:7, SIN:8, KUL:8, BKK:7, DMK:7};
 function legDur(l) {
   const a = mins(l.dt), b = mins(l.at);
   if (a == null || b == null) return '';
